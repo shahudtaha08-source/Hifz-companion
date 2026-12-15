@@ -179,7 +179,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <Link href="/reader" className="text-xs text-ink-light/50 dark:text-ink-dark/50 hover:text-brand-600">← All Surahs</Link>
-            <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{pageLayout ? `Mushaf Page ${initialPageNumber}` : surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{pageLayout ? `· ${surah?.nameArabic}` : surah?.nameArabic}</span></h1>
+            <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{pageLayout ? `Mushaf Page ${initialPageNumber}` : surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{!pageLayout && surah?.nameArabic}</span></h1>
             <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{pageLayout ? `Page ${initialPageNumber} · ${ayahs.length} Ayahs` : `${surah?.revelationType} · ${surah?.totalAyahs} ayahs`}</p>
           </div>
 
@@ -288,7 +288,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         </div>
 
         <div dir={pageLayout ? "rtl" : undefined} className={pageLayout ? "max-w-[760px] mx-auto min-h-[78vh] rounded-md border border-[#d7c9a7] dark:border-brand-800 bg-[#fffdf5] dark:bg-[#1c211c] px-5 py-8 sm:px-10 sm:py-12 shadow-sm pb-24 text-right leading-[2.5]" : "max-w-reader mx-auto space-y-1 pb-24"}>
-          {pageLayout && <div className="mb-6 flex items-center justify-between border-b border-[#d7c9a7] dark:border-brand-800 pb-3 text-[10px] tracking-wide text-ink-light/45 dark:text-ink-dark/45"><span>AL-QUR’AN AL-KAREEM</span><span>JUZ {ayahs[0]?.juz ?? "—"}</span></div>}
+          {pageLayout && <div className="mb-6 flex items-center justify-between border-b border-[#d7c9a7] dark:border-brand-800 pb-3 text-[10px] tracking-wide text-ink-light/45 dark:text-ink-dark/45"><span>AL-QUR’AN AL-KAREEM</span><span>MUSHAF PAGE {initialPageNumber}</span></div>}
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
               const ayahTranslations = translationsByAyahId[ayah.id];
@@ -297,7 +297,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
               return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={[pageLayout ? "inline-flex items-center align-middle text-right rounded-lg px-1.5 py-1 mx-0.5 transition-colors" : "flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
                 {!readingMode && !pageLayout && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
-                {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
+                {isSelected && !pageLayout && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
                 <span className={`ayah-text ${pageLayout ? "inline" : "flex-1"} ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
                   {noDiacritics ? ayah.textUthmani.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") : ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
