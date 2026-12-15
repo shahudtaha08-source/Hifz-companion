@@ -34,6 +34,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const [showEnglish, setShowEnglish] = useState(false);
   const [showUrdu, setShowUrdu] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
+  const [noDiacritics, setNoDiacritics] = useState(false);
   const [darkTheme, setDarkTheme] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, HifzStatus | "NOT_STARTED">>(statusByAyahId);
   const surah = ayahs[0]?.surah;
@@ -73,7 +74,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
 
   useEffect(() => {
     setSelectedId(initialSelectedAyahId);
-    setDrawerOpen(false);
+    setDrawerOpen(Boolean(initialSelectedAyahId));
     if (!initialSelectedAyahId) return;
     const element = ayahElementsRef.current.get(initialSelectedAyahId);
     element?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -122,7 +123,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   function handleStatusChange(ayahId: string, status: HifzStatus | "NOT_STARTED") { setStatuses((prev) => ({ ...prev, [ayahId]: status })); }
   function selectAyah(id: string) {
     setSelectedId(id);
-    setDrawerOpen(false);
+    setDrawerOpen(true);
   }
 
   function toggleReaderTheme() {
@@ -167,11 +168,19 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 <select aria-label="Mushaf script" value="uthmani" disabled className="rounded-lg border border-brand-200 dark:border-brand-800 bg-transparent px-2 py-2 text-xs opacity-80">
                   <option value="uthmani">Uthmani (available)</option>
                 </select>
-                <span className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak needs a verified alternate Quran text dataset.</span>
+                <span className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak is shown as unavailable until a verified, licensed text source is integrated.</span>
               </div>
               <label className="flex items-center gap-2 text-xs">
                 <input type="checkbox" checked={compactLayout} onChange={(event) => setCompactLayout(event.target.checked)} />
                 Compact Ayah spacing
+              </label>
+              <label className="flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={noDiacritics} onChange={(event) => setNoDiacritics(event.target.checked)} />
+                No diacritics (remove harakat)
+              </label>
+              <label className="flex items-center gap-2 text-xs opacity-60" title="Verified character-level Tajweed annotations are not integrated yet.">
+                <input type="checkbox" disabled />
+                Tajweed colour coding (annotation data pending)
               </label>
               <label className="flex items-center gap-2 text-xs opacity-60" title="A verified transliteration dataset is not included yet.">
                 <input type="checkbox" disabled />
@@ -210,7 +219,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
                 <span className={`ayah-text flex-1 ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
-                  {ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
+                  {noDiacritics ? ayah.textUthmani.replace(/[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g, "") : ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
                   {showEnglish && ayahTranslations?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
                   {showUrdu && ayahTranslations?.ur && <span dir="rtl" lang="ur" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.ur}<span className="ms-1 text-[10px] opacity-50">— Urdu translation</span></span>}
                 </span>
