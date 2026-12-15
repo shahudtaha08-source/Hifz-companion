@@ -1,15 +1,12 @@
 "use client";
 
-import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { SurahSummary } from "@/types/quran";
 
-export function ReaderNavigation({ surahs, currentSurahId, onSwipeStart, onSwipeEnd }: {
+export function ReaderNavigation({ surahs, currentSurahId }: {
   surahs: SurahSummary[];
   currentSurahId: number;
-  onSwipeStart: (x: number, y: number) => void;
-  onSwipeEnd: (x: number, y: number) => void;
 }) {
   const router = useRouter();
   const previous = currentSurahId > 1 ? currentSurahId - 1 : null;
