@@ -22,10 +22,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   translationsByAyahId: Record<string, AyahTranslations>;
   initialSelectedAyahId?: string | null;
   initialJuzNumber?: number | null;
+  initialPageNumber?: number | null;
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedAyahId);
   const [readingMode, setReadingMode] = useState(false);
+  const pageLayout = initialPageNumber !== null;
   const [fontScale, setFontScale] = useState<number | null>(null);
   const displayedFontScale = fontScale ?? 1.65;
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
@@ -69,6 +71,11 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;
+    if (pageLayout && initialPageNumber !== null) {
+      const destinationPage = dx < 0 ? initialPageNumber + 1 : initialPageNumber - 1;
+      if (destinationPage >= 1 && destinationPage <= 604) router.push(`/reader/page/${destinationPage}`);
+      return;
+    }
     const destination = dx < 0 ? surah.id + 1 : surah.id - 1;
     if (destination >= 1 && destination <= 114) router.push(`/reader/${destination}`);
   }
@@ -143,8 +150,8 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <Link href="/reader" className="text-xs text-ink-light/50 dark:text-ink-dark/50 hover:text-brand-600">← All Surahs</Link>
-            <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{surah?.nameArabic}</span></h1>
-            <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{surah?.revelationType} · {surah?.totalAyahs} ayahs</p>
+            <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{pageLayout ? `Mushaf Page ${initialPageNumber}` : surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{pageLayout ? `· ${surah?.nameArabic}` : surah?.nameArabic}</span></h1>
+            <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{pageLayout ? `Page ${initialPageNumber} · ${ayahs.length} Ayahs` : `${surah?.revelationType} · ${surah?.totalAyahs} ayahs`}</p>
           </div>
 
         </div>
@@ -179,6 +186,14 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                   <section className="space-y-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Recitation</p>
                     <ReciterSelector />
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Reading Layout</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" aria-pressed={!pageLayout} onClick={() => { if (pageLayout && focused) router.push(`/reader/${focused.surahId}?ayah=${focused.numberInSurah}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${!pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>☷ List Layout</button>
+                      <button type="button" aria-pressed={pageLayout} onClick={() => { const page = focused?.page ?? initialPageNumber ?? ayahs[0]?.page; if (page) router.push(`/reader/page/${page}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>▤ Page Layout</button>
+                    </div>
+                    <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Page Layout follows the stored Madani Mushaf page numbers.</p>
                   </section>
                   <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf Display</p>
@@ -223,20 +238,29 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         </div>
 
         <div className="sticky top-16 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
-          <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
+          {pageLayout ? (
+            <nav aria-label="Mushaf page navigation" className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 dark:border-brand-900 p-2">
+              <button type="button" disabled={initialPageNumber === 1} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) - 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">← Previous Page</button>
+              <span className="text-xs font-semibold tabular-nums">Page {initialPageNumber} / 604</span>
+              <button type="button" disabled={initialPageNumber === 604} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) + 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">Next Page →</button>
+            </nav>
+          ) : (
+            <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
+          )}
         </div>
 
-        <div className="max-w-reader mx-auto space-y-1 pb-24">
+        <div className={pageLayout ? "max-w-[760px] mx-auto min-h-[78vh] rounded-md border border-[#d7c9a7] dark:border-brand-800 bg-[#fffdf5] dark:bg-[#1c211c] px-5 py-8 sm:px-10 sm:py-12 shadow-sm pb-24" : "max-w-reader mx-auto space-y-1 pb-24"}>
+          {pageLayout && <div className="mb-6 flex items-center justify-between border-b border-[#d7c9a7] dark:border-brand-800 pb-3 text-[10px] tracking-wide text-ink-light/45 dark:text-ink-dark/45"><span>AL-QUR’AN AL-KAREEM</span><span>JUZ {ayahs[0]?.juz ?? "—"}</span></div>}
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
               const ayahTranslations = translationsByAyahId[ayah.id];
               const isSelected = ayah.id === focusId;
               const isPlaying = isAudioActive && playingAyah?.id === ayah.id;
               const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
-              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
-                {!readingMode && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
+              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={[pageLayout ? "inline-flex items-center align-middle text-right rounded-lg px-1.5 py-1 mx-0.5 transition-colors" : "flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
+                {!readingMode && !pageLayout && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
                 {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
-                <span className={`ayah-text flex-1 ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
+                <span className={`ayah-text ${pageLayout ? "inline" : "flex-1"} ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
                   {noDiacritics ? ayah.textUthmani.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") : ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
                   {showEnglish && ayahTranslations?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
