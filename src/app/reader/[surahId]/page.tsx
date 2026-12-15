@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getSurahWithAyahs } from "@/services/quranService";
+import { getSurahWithAyahs, listSurahs } from "@/services/quranService";
 import { getCurrentUserId } from "@/lib/auth";
 import { getStatusMapForAyahs } from "@/services/hifzProgressService";
 import { getTranslations } from "@/services/translationService";
@@ -25,10 +25,10 @@ export default async function SurahReaderPage({
 
   const ayahIds = ayahs.map((a) => a.id);
   const userId = await getCurrentUserId();
-  const [statusByAyahId, enTranslations, urTranslations] = await Promise.all([
+  const [statusByAyahId, enTranslations, urTranslations, surahs] = await Promise.all([
     getStatusMapForAyahs(userId, ayahIds),
     getTranslations(ayahIds, "en"),
-    getTranslations(ayahIds, "ur"),
+    getTranslations(ayahIds, "ur"),\n    listSurahs(),
   ]);
 
   const translationsByAyahId: Record<string, AyahTranslations> = {};
