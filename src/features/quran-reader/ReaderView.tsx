@@ -201,6 +201,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         <div className="max-w-reader mx-auto space-y-1 pb-24">
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
+              const ayahTranslations = translationsByAyahId[ayah.id];
               const isSelected = ayah.id === focusId;
               const isPlaying = isAudioActive && playingAyah?.id === ayah.id;
               const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
@@ -210,8 +211,8 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 <span className={`ayah-text flex-1 ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
                   {ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
-                  {showEnglish && translationsByAyahId[ayah.id]?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{translationsByAyahId[ayah.id].en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
-                  {showUrdu && translationsByAyahId[ayah.id]?.ur && <span dir="rtl" lang="ur" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{translationsByAyahId[ayah.id].ur}<span className="ms-1 text-[10px] opacity-50">— Urdu translation</span></span>}
+                  {showEnglish && ayahTranslations?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
+                  {showUrdu && ayahTranslations?.ur && <span dir="rtl" lang="ur" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.ur}<span className="ms-1 text-[10px] opacity-50">— Urdu translation</span></span>}
                 </span>
               </button>;
             })}
