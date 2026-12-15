@@ -63,13 +63,22 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }, [initialSelectedAyahId]);
 
   useEffect(() => {
-    const savedScale = Number(window.localStorage.getItem("hifz-reader-font-scale"));
-    if (Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3) setFontScale(savedScale);
+    try {
+      const savedScale = Number(window.localStorage.getItem("hifz-reader-font-scale"));
+      if (Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3) setFontScale(savedScale);
+    } catch {
+      // Reading remains usable when browser storage is unavailable.
+    }
     setPreferencesLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (preferencesLoaded) window.localStorage.setItem("hifz-reader-font-scale", String(fontScale));
+    if (!preferencesLoaded) return;
+    try {
+      window.localStorage.setItem("hifz-reader-font-scale", String(fontScale));
+    } catch {
+      // Text size still works for the current session without persistent storage.
+    }
   }, [fontScale, preferencesLoaded]);
 
   useEffect(() => {
