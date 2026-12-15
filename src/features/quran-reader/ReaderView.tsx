@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { TouchEvent } from "react";
 import Link from "next/link";
 import type { AyahWithSurah, HifzStatus } from "@/types/quran";
 import { AyahToolsPanel, type AyahTranslations } from "@/components/quran/AyahToolsPanel";
@@ -8,6 +9,7 @@ import { AyahToolsDrawer } from "@/components/quran/AyahToolsDrawer";
 import { AyahToolsFloatingButton } from "@/components/quran/AyahToolsFloatingButton";
 import { ReciterSelector } from "@/components/quran/ReciterSelector";
 import { useAudioPlayer } from "@/features/audio-player/AudioPlayerProvider";
+import { ReaderNavigation } from "@/features/quran-reader/ReaderNavigation";
 
 const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
   NOT_STARTED: "bg-transparent", LEARNING: "bg-gold-500", MEMORIZED: "bg-brand-500", NEEDS_REVISION: "bg-orange-400", WEAK: "bg-red-400", RE_MEMORIZING: "bg-purple-400", FORGOTTEN: "bg-ink-light/30 dark:bg-ink-dark/30",
@@ -26,7 +28,7 @@ export function ReaderView({ ayahs, statusByAyahId, translationsByAyahId, initia
   const playingAyah = currentAyahRef && surah && currentAyahRef.surahId === surah.id ? ayahs.find((a) => a.numberInSurah === currentAyahRef.numberInSurah) ?? null : null;
   const focusId = isAudioActive && playingAyah ? playingAyah.id : selectedId;
   const focused = ayahs.find((a) => a.id === focusId) ?? null;
-  const ayahElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const ayahElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());\n  const touchStartRef = useRef<{ x: number; y: number } | null>(null);\n  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {\n    const touch = event.touches[0];\n    touchStartRef.current = { x: touch.clientX, y: touch.clientY };\n  }\n  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {\n    const start = touchStartRef.current;\n    touchStartRef.current = null;\n    if (!start || !surah) return;\n    const touch = event.changedTouches[0];\n    const dx = touch.clientX - start.x;\n    const dy = touch.clientY - start.y;\n    if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;\n    const destination = dx < 0 ? surah.id + 1 : surah.id - 1;\n    if (destination >= 1 && destination <= 114) window.location.href = `/reader/${destination}`;\n  }
 
   useEffect(() => {
     if (!isAudioActive || !playingAyah) return;
@@ -46,7 +48,7 @@ export function ReaderView({ ayahs, statusByAyahId, translationsByAyahId, initia
   const panel = focused && <AyahToolsPanel key={focused.id} ayah={focused} status={statuses[focused.id] ?? "NOT_STARTED"} onStatusChange={handleStatusChange} surahAyahs={ayahs} translations={translationsByAyahId[focused.id] ?? { en: null, ur: null }} onClose={() => setDrawerOpen(false)} />;
 
   return (
-    <div className={readingMode ? "quran-reading-mode" : undefined}>
+    <div className={readingMode ? "quran-reading-mode" : undefined} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8">
         <div className="mb-5 sm:mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
@@ -60,7 +62,7 @@ export function ReaderView({ ayahs, statusByAyahId, translationsByAyahId, initia
           </div>
         </div>
 
-        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 xl:items-start">
+        <div className="mb-4"><ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} onSwipeStart={() => {}} onSwipeEnd={() => {}} /></div>\n\n        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 xl:items-start">
           <div className="max-w-reader mx-auto xl:mx-0 space-y-1 pb-24 xl:pb-0">
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
