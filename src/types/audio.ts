@@ -12,6 +12,8 @@ export interface Reciter {
   /** Translation voices are kept separate from Arabic Quran reciters in the UI. */
   kind?: "arabic" | "translation";
   languageCode?: string;
+  /** Official source page for reciters without a verified direct-stream provider. */
+  externalUrl?: string;
 }
 
 export type PlaybackStatus = "idle" | "loading" | "playing" | "paused" | "error";

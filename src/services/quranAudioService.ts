@@ -33,7 +33,7 @@ export const RECITERS: Reciter[] = [
     kind: "translation",
     languageCode: "ur",
   },
-  { id: "al-jumuah", displayName: "Saud Al Jumuah", provider: "unavailable", providerId: "", kind: "arabic" },
+  { id: "al-jumuah", displayName: "Sheikh Saud Al-Jumah", provider: "unavailable", providerId: "", kind: "arabic", externalUrl: "https://www.youtube.com/@S_jumaa" },
 ];
 
 export const DEFAULT_RECITER_ID = "alafasy";
@@ -48,6 +48,7 @@ export function getReciterById(id: string): Reciter | undefined {
 
 const EVERYAYAH_BASE = "https://everyayah.com/data";
 const ALQURAN_CDN_BASE = "https://cdn.islamic.network/quran/audio/64";
+const ALQURAN_CDN_128_BASE = "https://cdn.islamic.network/quran/audio/128";
 
 // Number of ayahs in each Surah. This lets us compute the global ayah number
 // required by the AlQuran.Cloud audio CDN without another network request.
@@ -85,6 +86,11 @@ export function getAyahAudioUrls(reciterId: string, surahNumber: number, numberI
   if (!reciter || reciter.provider !== "everyayah" || !reciter.providerId) return [];
 
   const urls = [everyAyahUrl(reciter.providerId, surahNumber, numberInSurah)];
+
+  if (reciter.id === "alafasy") {
+    const global = globalAyahNumber(surahNumber, numberInSurah);
+    urls.push(`${ALQURAN_CDN_128_BASE}/ar.alafasy/${global}.mp3`);
+  }
 
   if (reciter.id === "fateh-muhammad-jalandhari") {
     const alternateFolders = [

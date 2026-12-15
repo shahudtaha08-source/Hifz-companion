@@ -30,6 +30,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const playTokenRef = useRef(0);
   const candidateUrlsRef = useRef<string[]>([]);
   const candidateIndexRef = useRef(0);
+  const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reciterId, setReciterIdState] = useState(DEFAULT_RECITER_ID);
   const [translationReciterId, setTranslationReciterIdState] = useState(DEFAULT_URDU_TRANSLATION_RECITER_ID);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
@@ -51,7 +52,15 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     return { mode: queue.mode, current: Math.floor(queue.index / queue.unitLength) + 1, total: queue.repeatTotal };
   }, []);
 
+  const clearStallTimer = useCallback(() => {
+    if (stallTimerRef.current) {
+      clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  }, []);
+
   const loadAndPlaySegment = useCallback((segment: PlaybackSegment) => {
+    clearStallTimer();
     const audio = audioRef.current; if (!audio) return;
     const myToken = ++playTokenRef.current;
     const urls = getAyahAudioUrls(segment.reciterId, segment.surahId, segment.numberInSurah);
@@ -71,15 +80,37 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       // a failed primary mirror does not mask a working backup source.
       if (playTokenRef.current === myToken) setStatus("loading");
     });
-  }, []);
+  }, [clearStallTimer]);
 
   useEffect(() => {
-    const audio = new Audio(); audio.preload = "metadata"; audioRef.current = audio;
-    const onWaiting = () => setStatus("loading");
-    const onCanPlay = () => setStatus((s) => (s === "loading" ? "playing" : s));
-    const onPlaying = () => setStatus("playing");
-    const onPause = () => { if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused")); };
+    const audio = new Audio(); audio.preload = "auto"; audioRef.current = audio;
+    const advanceToNextSource = () => {
+      const nextIndex = candidateIndexRef.current + 1;
+      const nextUrl = candidateUrlsRef.current[nextIndex];
+      if (!nextUrl) return false;
+      candidateIndexRef.current = nextIndex;
+      audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
+      setStatus("loading"); setErrorMessage(null);
+      audio.play().catch(() => setStatus("loading"));
+      return true;
+    };
+    const scheduleStallRecovery = () => {
+      if (stallTimerRef.current) return;
+      stallTimerRef.current = setTimeout(() => {
+        stallTimerRef.current = null;
+        if (advanceToNextSource()) return;
+        setStatus("error");
+        setErrorMessage("Audio stream stalled. Check your connection or select another reciter.");
+        queueRef.current = null; setRepeatProgress(null);
+      }, 7000);
+    };
+    const onWaiting = () => { setStatus("loading"); scheduleStallRecovery(); };
+    const onStalled = () => { setStatus("loading"); scheduleStallRecovery(); };
+    const onCanPlay = () => { clearStallTimer(); setStatus((s) => (s === "loading" ? "playing" : s)); };
+    const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
+    const onPause = () => { clearStallTimer(); if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused")); };
     const onEnded = () => {
+      clearStallTimer();
       const queue = queueRef.current;
       if (queue && queue.index < queue.items.length - 1) {
         const nextQueue = { ...queue, index: queue.index + 1 }; queueRef.current = nextQueue;
@@ -89,25 +120,25 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       queueRef.current = null; setRepeatProgress(null); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle");
     };
     const onError = () => {
-      const nextIndex = candidateIndexRef.current + 1;
-      const nextUrl = candidateUrlsRef.current[nextIndex];
-      if (nextUrl) {
-        candidateIndexRef.current = nextIndex;
-        audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
-        setStatus("loading"); setErrorMessage(null);
-        audio.play().catch(() => setStatus("loading"));
-        return;
-      }
+      clearStallTimer();
+      if (advanceToNextSource()) return;
       setStatus("error"); setErrorMessage("This audio couldn't be loaded from any available source. Please try again.");
       candidateUrlsRef.current = []; candidateIndexRef.current = 0;
       queueRef.current = null; setRepeatProgress(null);
     };
-    audio.addEventListener("waiting", onWaiting); audio.addEventListener("canplay", onCanPlay); audio.addEventListener("playing", onPlaying); audio.addEventListener("pause", onPause); audio.addEventListener("ended", onEnded); audio.addEventListener("error", onError);
-    return () => { playTokenRef.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
-  }, [computeProgress, loadAndPlaySegment]);
+    audio.addEventListener("waiting", onWaiting); audio.addEventListener("stalled", onStalled); audio.addEventListener("canplay", onCanPlay); audio.addEventListener("playing", onPlaying); audio.addEventListener("pause", onPause); audio.addEventListener("ended", onEnded); audio.addEventListener("error", onError);
+    return () => { clearStallTimer(); playTokenRef.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("stalled", onStalled); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
+  }, [computeProgress, loadAndPlaySegment, clearStallTimer]);
   useEffect(() => setReciterIdState(loadSavedReciterId()), []);
 
-  const clearQueueAndStop = useCallback(() => { playTokenRef.current++; const audio = audioRef.current; if (audio) { audio.pause(); audio.currentTime = 0; } candidateUrlsRef.current = []; candidateIndexRef.current = 0; queueRef.current = null; setRepeatProgress(null); }, []);
+  const clearQueueAndStop = useCallback(() => {
+    clearStallTimer();
+    playTokenRef.current++;
+    const audio = audioRef.current;
+    if (audio) { audio.pause(); audio.currentTime = 0; }
+    candidateUrlsRef.current = []; candidateIndexRef.current = 0;
+    queueRef.current = null; setRepeatProgress(null);
+  }, [clearStallTimer]);
   const setReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind === "translation") return; setReciterIdState(id); saveReciterId(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
   const setTranslationReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind !== "translation") return; setTranslationReciterIdState(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
 
