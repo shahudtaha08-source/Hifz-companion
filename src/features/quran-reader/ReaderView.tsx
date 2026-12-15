@@ -128,6 +128,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   function toggleReaderTheme() {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
+    window.dispatchEvent(new CustomEvent("hifz-theme-change", { detail: { dark: next } }));
     setDarkTheme(next);
     try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme still applies for this session */ }
   }
@@ -193,7 +194,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           </div>
         )}
 
-        <div className="sticky top-0 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
+        <div className="sticky top-16 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
           <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
         </div>
 

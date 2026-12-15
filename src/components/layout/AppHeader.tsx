@@ -18,6 +18,15 @@ export function AppHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    const onThemeChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{ dark: boolean }>;
+      setDark(customEvent.detail.dark);
+    };
+    window.addEventListener("hifz-theme-change", onThemeChange);
+    return () => window.removeEventListener("hifz-theme-change", onThemeChange);
+  }, []);
+
+  useEffect(() => {
     let savedTheme: string | null = null;
     try { savedTheme = window.localStorage.getItem("hifz-theme"); } catch { /* use current document theme */ }
     const shouldUseDark = savedTheme ? savedTheme === "dark" : document.documentElement.classList.contains("dark");
@@ -29,6 +38,7 @@ export function AppHeader() {
     setDark((current) => {
       const next = !current;
       document.documentElement.classList.toggle("dark", next);
+      window.dispatchEvent(new CustomEvent("hifz-theme-change", { detail: { dark: next } }));
       try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme applies for this session */ }
       return next;
     });
