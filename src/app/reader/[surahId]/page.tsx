@@ -28,7 +28,8 @@ export default async function SurahReaderPage({
   const [statusByAyahId, enTranslations, urTranslations, surahs] = await Promise.all([
     getStatusMapForAyahs(userId, ayahIds),
     getTranslations(ayahIds, "en"),
-    getTranslations(ayahIds, "ur"),\n    listSurahs(),
+    getTranslations(ayahIds, "ur"),
+    listSurahs(),
   ]);
 
   const translationsByAyahId: Record<string, AyahTranslations> = {};
@@ -42,6 +43,7 @@ export default async function SurahReaderPage({
   return (
     <ReaderView
       ayahs={ayahs}
+      surahs={surahs}
       statusByAyahId={statusByAyahId}
       translationsByAyahId={translationsByAyahId}
       initialSelectedAyahId={initialSelectedAyahId}
