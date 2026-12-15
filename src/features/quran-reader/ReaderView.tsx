@@ -217,7 +217,6 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
             })}
           </div>
         </div>
-      </div>
       {drawerOpen && focused && (
         <>
           <button type="button" aria-label="Close Ayah tools" onClick={() => setDrawerOpen(false)} className="fixed inset-0 z-40 bg-black/30" />
