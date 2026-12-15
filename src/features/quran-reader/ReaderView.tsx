@@ -149,20 +149,30 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
 
         </div>
 
-        <div className="fixed right-3 top-1/2 z-[60] flex -translate-y-1/2 items-start gap-2 sm:right-5">
-          <div className="flex flex-col gap-2 rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light/95 dark:bg-paper-dark/95 p-1.5 shadow-xl backdrop-blur">
-            <button type="button" onClick={() => { setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !(open && readerMenuTab === "mushaf")); }} aria-label="Mushaf settings" aria-expanded={readerMenuOpen && readerMenuTab === "mushaf"} className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-[10px] font-semibold transition-colors ${readerMenuOpen && readerMenuTab === "mushaf" ? "bg-brand-600 text-white" : "text-ink-light dark:text-ink-dark hover:bg-brand-50 dark:hover:bg-brand-950"}`}>
-              <span className="text-lg leading-none">☷</span><span>Mushaf</span>
-            </button>
-            <button type="button" onClick={() => { setReaderMenuTab("ai"); setReaderMenuOpen((open) => !(open && readerMenuTab === "ai")); }} aria-label="AI tools" aria-expanded={readerMenuOpen && readerMenuTab === "ai"} className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-[10px] font-semibold transition-colors ${readerMenuOpen && readerMenuTab === "ai" ? "bg-brand-600 text-white" : "text-ink-light dark:text-ink-dark hover:bg-brand-50 dark:hover:bg-brand-950"}`}>
-              <span className="text-lg leading-none">✦</span><span>AI Tools</span>
-            </button>
-          </div>
+        <div className="fixed right-3 top-1/2 z-[60] flex -translate-y-1/2 items-center gap-2 sm:right-5">
+          <button
+            type="button"
+            onClick={() => { setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !open); }}
+            aria-label="Open reader menu"
+            aria-expanded={readerMenuOpen}
+            aria-controls="reader-control-panel"
+            className={`flex h-14 w-14 flex-col items-center justify-center rounded-2xl border border-brand-200 dark:border-brand-800 shadow-xl backdrop-blur transition-colors ${readerMenuOpen ? "bg-brand-600 text-white" : "bg-paper-light/95 dark:bg-paper-dark/95 text-ink-light dark:text-ink-dark hover:bg-brand-50 dark:hover:bg-brand-950"}`}
+          >
+            <span className="text-2xl leading-none" aria-hidden="true">{readerMenuOpen ? "✕" : "☰"}</span>
+            <span className="mt-0.5 text-[9px] font-semibold">MENU</span>
+          </button>
           {readerMenuOpen && (
-            <section aria-label={readerMenuTab === "mushaf" ? "Mushaf settings" : "AI tools"} className="max-h-[min(78vh,720px)] w-[min(340px,calc(100vw-88px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl">
+            <section id="reader-control-panel" aria-label="Reader controls" className="max-h-[min(82vh,760px)] w-[min(360px,calc(100vw-92px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">{readerMenuTab === "mushaf" ? "Mushaf Settings" : "AI & Study Tools"}</h2>
+                <div>
+                  <h2 className="text-sm font-semibold">Reader Controls</h2>
+                  <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Quick access while reading</p>
+                </div>
                 <button type="button" onClick={() => setReaderMenuOpen(false)} aria-label="Close reader controls" className="rounded-lg px-2 py-1 text-sm text-ink-light/50 hover:bg-brand-50 dark:text-ink-dark/50 dark:hover:bg-brand-950">✕</button>
+              </div>
+              <div role="tablist" aria-label="Reader control categories" className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-brand-50 dark:bg-brand-950 p-1">
+                <button type="button" role="tab" aria-selected={readerMenuTab === "mushaf"} onClick={() => setReaderMenuTab("mushaf")} className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${readerMenuTab === "mushaf" ? "bg-white dark:bg-paper-dark text-brand-700 dark:text-brand-200 shadow-sm" : "text-ink-light/55 dark:text-ink-dark/55"}`}>Mushaf Settings</button>
+                <button type="button" role="tab" aria-selected={readerMenuTab === "ai"} onClick={() => setReaderMenuTab("ai")} className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${readerMenuTab === "ai" ? "bg-white dark:bg-paper-dark text-brand-700 dark:text-brand-200 shadow-sm" : "text-ink-light/55 dark:text-ink-dark/55"}`}>Ayah / AI Tools</button>
               </div>
               {readerMenuTab === "mushaf" ? (
                 <div className="space-y-4">
@@ -171,12 +181,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                     <ReciterSelector />
                   </section>
                   <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf display</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf Display</p>
                     <div className="space-y-1.5">
                       <span className="text-xs">Script</span>
                       <select aria-label="Mushaf script" value="uthmani" disabled className="w-full rounded-lg border border-brand-200 dark:border-brand-800 bg-transparent px-2 py-2 text-xs opacity-80">
                         <option value="uthmani">Uthmani (available)</option>
-                        <option value="indopak" disabled>Indo-Pak (verified source integration pending)</option>
+                        <option value="indopak" disabled>Indo-Pak (verified source pending)</option>
                       </select>
                       <span className="block text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak becomes selectable after verified text integration.</span>
                     </div>
@@ -201,7 +211,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">Tools for the selected Ayah{focused ? ` · ${focused.surah.id}:${focused.numberInSurah}` : ""}.</p>
+                  <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">Selected Ayah{focused ? ` · ${focused.surah.id}:${focused.numberInSurah}` : " · none selected"}</p>
                   <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
                   {focused && <Link href={`/mutashabihat?ayahId=${focused.id}`} onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">✦ Mutashabihat <span className="float-right">→</span></Link>}
                   <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🧠 Memorization tools <span className="float-right">→</span></Link>
