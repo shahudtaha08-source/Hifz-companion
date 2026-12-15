@@ -16,12 +16,13 @@ const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
   NOT_STARTED: "bg-transparent", LEARNING: "bg-gold-500", MEMORIZED: "bg-brand-500", NEEDS_REVISION: "bg-orange-400", WEAK: "bg-red-400", RE_MEMORIZING: "bg-purple-400", FORGOTTEN: "bg-ink-light/30 dark:bg-ink-dark/30",
 };
 
-export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null }: {
+export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null, initialJuzNumber = null }: {
   ayahs: AyahWithSurah[];
   surahs: SurahSummary[];
   statusByAyahId: Record<string, HifzStatus>;
   translationsByAyahId: Record<string, AyahTranslations>;
   initialSelectedAyahId?: string | null;
+  initialJuzNumber?: number | null;
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedAyahId);
@@ -62,18 +63,26 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }
 
   useEffect(() => {
+    setSelectedId(initialSelectedAyahId);
+    setDrawerOpen(!!initialSelectedAyahId);
     if (!initialSelectedAyahId) return;
     const element = ayahElementsRef.current.get(initialSelectedAyahId);
     element?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [initialSelectedAyahId]);
 
   useEffect(() => {
+    let savedValue: string | null = null;
     try {
-      const savedScale = Number(window.localStorage.getItem("hifz-reader-font-scale"));
-      if (Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3) setFontScale(savedScale);
+      savedValue = window.localStorage.getItem("hifz-reader-font-scale");
     } catch {
-      // Reading remains usable when browser storage is unavailable.
+      // Fall back to a same-origin cookie if localStorage is unavailable.
     }
+    if (!savedValue) {
+      const cookie = document.cookie.split("; ").find((part) => part.startsWith("hifz-reader-font-scale="));
+      savedValue = cookie?.slice("hifz-reader-font-scale=".length) ?? null;
+    }
+    const savedScale = Number(savedValue);
+    if (Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3) setFontScale(savedScale);
     setPreferencesLoaded(true);
   }, []);
 
@@ -82,7 +91,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     try {
       window.localStorage.setItem("hifz-reader-font-scale", String(fontScale));
     } catch {
-      // Text size still works for the current session without persistent storage.
+      // Cookie persistence below is a fallback when localStorage is blocked.
+    }
+    try {
+      document.cookie = `hifz-reader-font-scale=${fontScale}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    } catch {
+      // Text size still works for the current session when browser storage is blocked.
     }
   }, [fontScale, preferencesLoaded]);
 
@@ -131,9 +145,14 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               const status = statuses[ayah.id] ?? "NOT_STARTED";
               const isSelected = ayah.id === selectedId;
               const isPlaying = isAudioActive && playingAyah?.id === ayah.id;
-              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-brand-50 dark:bg-brand-950 ring-1 ring-brand-300 dark:ring-brand-800" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-gold-500 bg-gold-400/5" : "border-l-4 border-transparent"].join(" ")}>
+              const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
+              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-50 dark:bg-gold-950/50 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
                 {!readingMode && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
-                <span className="ayah-text flex-1" style={{ fontSize: `${fontScale}rem`, lineHeight: `${fontScale * 1.8}rem` }}>{ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span></span>
+                {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
+                <span className="ayah-text flex-1" style={{ fontSize: `${fontScale}rem`, lineHeight: `${fontScale * 1.8}rem` }}>
+                  {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-700 dark:text-gold-300">Juz {initialJuzNumber} starts here</span>}
+                  {ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
+                </span>
               </button>;
             })}
           </div>

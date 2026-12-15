@@ -34,7 +34,7 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, trans
     </div>
     <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
       <section><p className="text-[11px] uppercase tracking-wide text-ink-light/40 dark:text-ink-dark/40 mb-2">Reciter</p><ReciterSelector />
-        {selectedReciter && <p className="text-[11px] text-ink-light/40 dark:text-ink-dark/40 mt-1.5">{reciterUnavailable ? <>Audio for {selectedReciter.displayName} isn't available yet — choose another reciter.</> : <>{selectedReciter.bitrate ?? "Standard"} quality</>}</p>}
+        {selectedReciter && <p className="text-[11px] text-ink-light/40 dark:text-ink-dark/40 mt-1.5">{reciterUnavailable ? <>Direct verse playback is not integrated yet. Use the official channel link beside the reciter selector.</> : <>{selectedReciter.bitrate ?? "Standard"} quality</>}</p>}
       </section>
       <section><p className="text-[11px] uppercase tracking-wide text-ink-light/40 dark:text-ink-dark/40 mb-2">Lesson</p>
         <p className="text-[11px] text-ink-light/50 dark:text-ink-dark/50 mb-1.5">Repeat count</p><RepeatPresetPicker value={repeatCount} onChange={setRepeatCount} />

@@ -11,7 +11,7 @@ export default async function SurahReaderPage({
   searchParams,
 }: {
   params: { surahId: string };
-  searchParams: { ayah?: string };
+  searchParams: { ayah?: string; juz?: string };
 }) {
   const surahId = Number(params.surahId);
   if (!Number.isInteger(surahId) || surahId < 1 || surahId > 114) {
@@ -37,8 +37,13 @@ export default async function SurahReaderPage({
     translationsByAyahId[id] = { en: enTranslations[id] ?? null, ur: urTranslations[id] ?? null };
   }
 
-  const initialSelectedAyahId =
-    ayahs.find((a) => String(a.numberInSurah) === searchParams.ayah)?.id ?? null;
+  const selectedAyah = ayahs.find((a) => String(a.numberInSurah) === searchParams.ayah);
+  const initialSelectedAyahId = selectedAyah?.id ?? null;
+  const requestedJuz = Number(searchParams.juz);
+  const initialJuzNumber =
+    selectedAyah && Number.isInteger(requestedJuz) && requestedJuz >= 1 && requestedJuz <= 30 && selectedAyah.juz === requestedJuz
+      ? requestedJuz
+      : null;
 
   return (
     <ReaderView
@@ -47,6 +52,7 @@ export default async function SurahReaderPage({
       statusByAyahId={statusByAyahId}
       translationsByAyahId={translationsByAyahId}
       initialSelectedAyahId={initialSelectedAyahId}
+      initialJuzNumber={initialJuzNumber}
     />
   );
 }

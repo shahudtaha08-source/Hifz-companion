@@ -12,5 +12,5 @@ export default async function JuzStartPage({ params }: { params: { juz: string }
   });
 
   if (!firstAyah) notFound();
-  redirect(`/reader/${firstAyah.surahId}?ayah=${firstAyah.numberInSurah}`);
+  redirect(`/reader/${firstAyah.surahId}?ayah=${firstAyah.numberInSurah}&juz=${juz}`);
 }
