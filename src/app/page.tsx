@@ -96,11 +96,8 @@ export default async function DashboardPage() {
                 </span>
               </div>
               <ProgressBar percentage={overall.percentage} />
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
-                <Stat label="Memorized" value={overall.memorized} />
-                <Stat label="Learning" value={overall.learning} />
-                <Stat label="Weak" value={overall.weak} />
-                <Stat label="Needs Revision" value={overall.needsRevision} />
+              <div className="mt-4 text-xs text-ink-light/60 dark:text-ink-dark/60">
+                {overall.memorized.toLocaleString()} Ayahs memorized
               </div>
               <div className="flex gap-2 mt-4">
                 <Link
