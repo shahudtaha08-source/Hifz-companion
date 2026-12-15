@@ -81,18 +81,14 @@ export default async function DashboardPage() {
             <div className="mt-3 rounded-lg border border-red-300 dark:border-red-900 p-5 text-sm text-red-700 dark:text-red-400">
               Unable to load your Hifz progress. Please try again.
             </div>
-          ) : !overall?.hasAnyProgress ? (
-            <div className="mt-3 rounded-lg border border-brand-100 dark:border-brand-900 p-5 text-sm">
-              <p className="text-ink-light dark:text-ink-dark">Your Hifz journey starts here.</p>
-              <Link
-                href="/reader"
-                className="inline-block mt-3 rounded-md bg-brand-600 text-white px-4 py-2 text-xs hover:bg-brand-700"
-              >
-                Start Hifz
-              </Link>
-            </div>
-          ) : (
+          ) : overall ? (
             <div className="mt-3 rounded-lg border border-brand-100 dark:border-brand-900 p-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 text-xs">
+                <Stat label="To Memorize" value={overall.notStarted} />
+                <Stat label="Learning" value={overall.learning} />
+                <Stat label="Weak" value={overall.weak} />
+                <Stat label="Needs Revision" value={overall.needsRevision} />
+              </div>
               <div className="flex items-baseline justify-between mb-2">
                 <span className="text-sm">Overall</span>
                 <span className="text-lg font-semibold text-brand-700 dark:text-brand-300">
@@ -111,15 +107,19 @@ export default async function DashboardPage() {
                   href="/hifz/continue"
                   className="rounded-md bg-brand-600 text-white px-3 py-1.5 text-xs hover:bg-brand-700"
                 >
-                  Continue Hifz
+                  Continue
                 </Link>
                 <Link
                   href="/hifz"
                   className="rounded-md border border-brand-300 dark:border-brand-700 px-3 py-1.5 text-xs hover:bg-brand-50 dark:hover:bg-brand-950"
                 >
-                  View My Hifz
+                  My Hifz
                 </Link>
               </div>
+            </div>
+          ) : (
+            <div className="mt-3 rounded-lg border border-red-300 dark:border-red-900 p-5 text-sm text-red-700 dark:text-red-400">
+              Hifz progress is temporarily unavailable.
             </div>
           )}
         </section>
