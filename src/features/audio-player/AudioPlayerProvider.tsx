@@ -102,7 +102,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         setStatus("error");
         setErrorMessage("Audio stream stalled. Check your connection or select another reciter.");
         queueRef.current = null; setRepeatProgress(null);
-      }, 10000);
+      }, 7000);
     };
     const onWaiting = () => { setStatus("loading"); scheduleStallRecovery(); };
     const onStalled = () => { setStatus("loading"); scheduleStallRecovery(); };
@@ -131,7 +131,14 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   }, [computeProgress, loadAndPlaySegment, clearStallTimer]);
   useEffect(() => setReciterIdState(loadSavedReciterId()), []);
 
-  const clearQueueAndStop = useCallback(() => { playTokenRef.current++; const audio = audioRef.current; if (audio) { audio.pause(); audio.currentTime = 0; } candidateUrlsRef.current = []; candidateIndexRef.current = 0; queueRef.current = null; setRepeatProgress(null); }, []);
+  const clearQueueAndStop = useCallback(() => {
+    clearStallTimer();
+    playTokenRef.current++;
+    const audio = audioRef.current;
+    if (audio) { audio.pause(); audio.currentTime = 0; }
+    candidateUrlsRef.current = []; candidateIndexRef.current = 0;
+    queueRef.current = null; setRepeatProgress(null);
+  }, [clearStallTimer]);
   const setReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind === "translation") return; setReciterIdState(id); saveReciterId(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
   const setTranslationReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind !== "translation") return; setTranslationReciterIdState(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
 

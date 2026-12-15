@@ -27,7 +27,8 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedAyahId);
   const [readingMode, setReadingMode] = useState(false);
-  const [fontScale, setFontScale] = useState(1.65);
+  const [fontScale, setFontScale] = useState<number | null>(null);
+  const displayedFontScale = fontScale ?? 1.65;
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(!!initialSelectedAyahId);
   const [statuses, setStatuses] = useState<Record<string, HifzStatus | "NOT_STARTED">>(statusByAyahId);
@@ -82,12 +83,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
       savedValue = cookie?.slice("hifz-reader-font-scale=".length) ?? null;
     }
     const savedScale = Number(savedValue);
-    if (Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3) setFontScale(savedScale);
+    setFontScale(Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3 ? savedScale : 1.65);
     setPreferencesLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!preferencesLoaded) return;
+    if (!preferencesLoaded || fontScale === null) return;
     try {
       window.localStorage.setItem("hifz-reader-font-scale", String(fontScale));
     } catch {
@@ -129,9 +130,9 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <div className="min-w-0 flex-1 sm:flex-none"><ReciterSelector /></div>
             <div className="inline-flex items-center gap-1 rounded-full border border-brand-200 dark:border-brand-800 px-2 py-1" aria-label="Adjust Quran text size">
-              <button type="button" onClick={() => setFontScale((size) => Math.max(1.25, Math.round((size - 0.1) * 100) / 100))} className="min-h-8 min-w-8 text-sm" aria-label="Decrease Quran text size">A−</button>
-              <span className="min-w-8 text-center text-[10px] tabular-nums">{Math.round(fontScale * 100)}%</span>
-              <button type="button" onClick={() => setFontScale((size) => Math.min(3, Math.round((size + 0.1) * 100) / 100))} className="min-h-8 min-w-8 text-sm" aria-label="Increase Quran text size">A+</button>
+              <button type="button" onClick={() => setFontScale((size) => Math.max(1.25, Math.round(((size ?? 1.65) - 0.1) * 100) / 100))} className="min-h-8 min-w-8 text-sm" aria-label="Decrease Quran text size">A−</button>
+              <span className="min-w-8 text-center text-[10px] tabular-nums">{Math.round(displayedFontScale * 100)}%</span>
+              <button type="button" onClick={() => setFontScale((size) => Math.min(3, Math.round(((size ?? 1.65) + 0.1) * 100) / 100))} className="min-h-8 min-w-8 text-sm" aria-label="Increase Quran text size">A+</button>
             </div>
             <button onClick={() => setReadingMode((r) => !r)} className="min-h-10 text-xs rounded-full border border-brand-200 dark:border-brand-800 px-3 hover:border-brand-400 shrink-0">{readingMode ? "Exit Reading Mode" : "Reading Mode"}</button>
           </div>
@@ -149,7 +150,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-50 dark:bg-gold-950/50 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
                 {!readingMode && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
                 {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
-                <span className="ayah-text flex-1" style={{ fontSize: `${fontScale}rem`, lineHeight: `${fontScale * 1.8}rem` }}>
+                <span className="ayah-text flex-1" style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * 1.8}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-700 dark:text-gold-300">Juz {initialJuzNumber} starts here</span>}
                   {ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
                 </span>
