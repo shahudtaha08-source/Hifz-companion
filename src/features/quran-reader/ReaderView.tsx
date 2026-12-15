@@ -134,7 +134,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme still applies for this session */ }
   }
 
-  const panel = focused && <AyahToolsPanel key={focused.id} ayah={focused} status={statuses[focused.id] ?? "NOT_STARTED"} onStatusChange={handleStatusChange} surahAyahs={ayahs} translations={translationsByAyahId[focused.id] ?? { en: null, ur: null }} onClose={() => setDrawerOpen(false)} />;
+  const panel = focused && <AyahToolsPanel key={focused.id} ayah={focused} status={statuses[focused.id] ?? "NOT_STARTED"} onStatusChange={handleStatusChange} surahAyahs={ayahs} translations={translationsByAyahId[focused.id] ?? { en: null, ur: null }} onClose={() => setDrawerOpen(false)} onActionComplete={() => setDrawerOpen(false)} />;
 
   return (
     <div className={readingMode ? "quran-reading-mode" : undefined} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
@@ -219,7 +219,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
                 <span className={`ayah-text flex-1 ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
-                  {noDiacritics ? ayah.textUthmani.replace(/[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g, "") : ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
+                  {noDiacritics ? ayah.textUthmani.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") : ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
                   {showEnglish && ayahTranslations?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
                   {showUrdu && ayahTranslations?.ur && <span dir="rtl" lang="ur" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.ur}<span className="ms-1 text-[10px] opacity-50">— Urdu translation</span></span>}
                 </span>
