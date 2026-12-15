@@ -201,7 +201,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         <div className="max-w-reader mx-auto space-y-1 pb-24">
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
-              const isSelected = ayah.id === selectedId;
+              const isSelected = ayah.id === focusId;
               const isPlaying = isAudioActive && playingAyah?.id === ayah.id;
               const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
               return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
