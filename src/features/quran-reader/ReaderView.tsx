@@ -41,6 +41,10 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
 
   function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
     const touch = event.touches[0];
+    if (!touch) {
+      touchStartRef.current = null;
+      return;
+    }
     touchStartRef.current = { x: touch.clientX, y: touch.clientY };
   }
 
@@ -49,6 +53,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     touchStartRef.current = null;
     if (!start || !surah) return;
     const touch = event.changedTouches[0];
+    if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;
