@@ -18,13 +18,18 @@ export function AppHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
+    let savedTheme: string | null = null;
+    try { savedTheme = window.localStorage.getItem("hifz-theme"); } catch { /* use current document theme */ }
+    const shouldUseDark = savedTheme ? savedTheme === "dark" : document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", shouldUseDark);
+    setDark(shouldUseDark);
   }, []);
 
   function toggleDark() {
     setDark((current) => {
       const next = !current;
       document.documentElement.classList.toggle("dark", next);
+      try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme applies for this session */ }
       return next;
     });
   }

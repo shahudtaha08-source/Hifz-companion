@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import type { AyahWithSurah, HifzStatus, SurahSummary } from "@/types/quran";
 import { AyahToolsPanel, type AyahTranslations } from "@/components/quran/AyahToolsPanel";
 import { AyahToolsDrawer } from "@/components/quran/AyahToolsDrawer";
-import { AyahToolsFloatingButton } from "@/components/quran/AyahToolsFloatingButton";
 import { ReciterSelector } from "@/components/quran/ReciterSelector";
 import { useAudioPlayer } from "@/features/audio-player/AudioPlayerProvider";
 import { ReaderNavigation } from "@/features/quran-reader/ReaderNavigation";
@@ -30,13 +29,22 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const [fontScale, setFontScale] = useState<number | null>(null);
   const displayedFontScale = fontScale ?? 1.65;
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(!!initialSelectedAyahId);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [readerMenuOpen, setReaderMenuOpen] = useState(false);
+  const [showEnglish, setShowEnglish] = useState(false);
+  const [showUrdu, setShowUrdu] = useState(false);
+  const [compactLayout, setCompactLayout] = useState(false);
+  const [darkTheme, setDarkTheme] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, HifzStatus | "NOT_STARTED">>(statusByAyahId);
   const surah = ayahs[0]?.surah;
   const { currentAyahRef, status: playStatus } = useAudioPlayer();
   const isAudioActive = playStatus === "playing" || playStatus === "loading";
+  const playbackSelectionActive = playStatus !== "idle" && playStatus !== "error";
   const playingAyah = currentAyahRef && surah && currentAyahRef.surahId === surah.id ? ayahs.find((a) => a.numberInSurah === currentAyahRef.numberInSurah) ?? null : null;
-  const focusId = isAudioActive && playingAyah ? playingAyah.id : selectedId;
+  // Keep the tools attached to the actual playback Ayah even while paused.
+  // Otherwise the panel falls back to the originally clicked Ayah and Resume
+  // appears to restart the lesson from that earlier position.
+  const focusId = playbackSelectionActive && playingAyah ? playingAyah.id : selectedId;
   const focused = ayahs.find((a) => a.id === focusId) ?? null;
   const ayahElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -65,13 +73,14 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
 
   useEffect(() => {
     setSelectedId(initialSelectedAyahId);
-    setDrawerOpen(!!initialSelectedAyahId);
+    setDrawerOpen(false);
     if (!initialSelectedAyahId) return;
     const element = ayahElementsRef.current.get(initialSelectedAyahId);
     element?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [initialSelectedAyahId]);
 
   useEffect(() => {
+    setDarkTheme(document.documentElement.classList.contains("dark"));
     let savedValue: string | null = null;
     try {
       savedValue = window.localStorage.getItem("hifz-reader-font-scale");
@@ -112,8 +121,15 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
 
   function handleStatusChange(ayahId: string, status: HifzStatus | "NOT_STARTED") { setStatuses((prev) => ({ ...prev, [ayahId]: status })); }
   function selectAyah(id: string) {
-    if (id === selectedId) { setSelectedId(null); setDrawerOpen(false); return; }
-    setSelectedId(id); setDrawerOpen(true);
+    setSelectedId(id);
+    setDrawerOpen(false);
+  }
+
+  function toggleReaderTheme() {
+    const next = !document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", next);
+    setDarkTheme(next);
+    try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme still applies for this session */ }
   }
 
   const panel = focused && <AyahToolsPanel key={focused.id} ayah={focused} status={statuses[focused.id] ?? "NOT_STARTED"} onStatusChange={handleStatusChange} surahAyahs={ayahs} translations={translationsByAyahId[focused.id] ?? { en: null, ur: null }} onClose={() => setDrawerOpen(false)} />;
@@ -121,27 +137,67 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   return (
     <div className={readingMode ? "quran-reading-mode" : undefined} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8">
-        <div className="mb-5 sm:mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <Link href="/reader" className="text-xs text-ink-light/50 dark:text-ink-dark/50 hover:text-brand-600">← All Surahs</Link>
             <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{surah?.nameArabic}</span></h1>
             <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{surah?.revelationType} · {surah?.totalAyahs} ayahs</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <div className="min-w-0 flex-1 sm:flex-none"><ReciterSelector /></div>
-            <div className="inline-flex items-center gap-1 rounded-full border border-brand-200 dark:border-brand-800 px-2 py-1" aria-label="Adjust Quran text size">
-              <button type="button" onClick={() => setFontScale((size) => Math.max(1.25, Math.round(((size ?? 1.65) - 0.1) * 100) / 100))} className="min-h-8 min-w-8 text-sm" aria-label="Decrease Quran text size">A−</button>
-              <span className="min-w-8 text-center text-[10px] tabular-nums">{Math.round(displayedFontScale * 100)}%</span>
-              <button type="button" onClick={() => setFontScale((size) => Math.min(3, Math.round(((size ?? 1.65) + 0.1) * 100) / 100))} className="min-h-8 min-w-8 text-sm" aria-label="Increase Quran text size">A+</button>
-            </div>
-            <button onClick={() => setReadingMode((r) => !r)} className="min-h-10 text-xs rounded-full border border-brand-200 dark:border-brand-800 px-3 hover:border-brand-400 shrink-0">{readingMode ? "Exit Reading Mode" : "Reading Mode"}</button>
-          </div>
+          <button type="button" onClick={() => setReaderMenuOpen((open) => !open)} aria-label="Open reader menu" aria-expanded={readerMenuOpen} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark px-3 text-lg shadow-sm">
+            {readerMenuOpen ? "✕" : "☰"}
+          </button>
         </div>
 
-        <div className="mb-4"><ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} /></div>
+        {readerMenuOpen && (
+          <div className="mb-4 rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-lg space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Reader settings & tools</h2>
+              <button type="button" onClick={() => setReaderMenuOpen(false)} className="text-xs text-brand-700 dark:text-brand-300">Close</button>
+            </div>
+            <section className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Recitation</p>
+              <ReciterSelector />
+              <button type="button" onClick={() => setDrawerOpen(true)} disabled={!focused} className="rounded-lg border border-brand-200 dark:border-brand-800 px-3 py-2 text-xs disabled:opacity-40">Open selected Ayah tools</button>
+            </section>
+            <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf display</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs">Script</span>
+                <select aria-label="Mushaf script" value="uthmani" disabled className="rounded-lg border border-brand-200 dark:border-brand-800 bg-transparent px-2 py-2 text-xs opacity-80">
+                  <option value="uthmani">Uthmani (available)</option>
+                </select>
+                <span className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak needs a verified alternate Quran text dataset.</span>
+              </div>
+              <label className="flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={compactLayout} onChange={(event) => setCompactLayout(event.target.checked)} />
+                Compact Ayah spacing
+              </label>
+              <label className="flex items-center gap-2 text-xs opacity-60" title="A verified transliteration dataset is not included yet.">
+                <input type="checkbox" disabled />
+                Transliteration (dataset not integrated)
+              </label>
+            </section>
+            <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Translation</p>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showEnglish} onChange={(event) => setShowEnglish(event.target.checked)} /> English translation</label>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showUrdu} onChange={(event) => setShowUrdu(event.target.checked)} /> Urdu translation</label>
+            </section>
+            <section className="flex flex-wrap items-center gap-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+              <span className="text-xs">Text size</span>
+              <button type="button" onClick={() => setFontScale((size) => Math.max(1.25, Math.round(((size ?? 1.65) - 0.1) * 100) / 100))} className="min-h-9 min-w-9 rounded-lg border border-brand-200 dark:border-brand-800 text-sm" aria-label="Decrease Quran text size">A−</button>
+              <span className="min-w-10 text-center text-xs tabular-nums">{Math.round(displayedFontScale * 100)}%</span>
+              <button type="button" onClick={() => setFontScale((size) => Math.min(3, Math.round(((size ?? 1.65) + 0.1) * 100) / 100))} className="min-h-9 min-w-9 rounded-lg border border-brand-200 dark:border-brand-800 text-sm" aria-label="Increase Quran text size">A+</button>
+              <button type="button" onClick={() => setReadingMode((mode) => !mode)} className="min-h-9 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs">{readingMode ? "Exit reading mode" : "Reading mode"}</button>
+              <button type="button" onClick={toggleReaderTheme} className="min-h-9 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs">{darkTheme ? "☀ Light theme" : "◐ Dark theme"}</button>
+            </section>
+          </div>
+        )}
 
-        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 xl:items-start">
-          <div className="max-w-reader mx-auto xl:mx-0 space-y-1 pb-24 xl:pb-0">
+        <div className="sticky top-0 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
+          <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
+        </div>
+
+        <div className="max-w-reader mx-auto space-y-1 pb-24">
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
               const isSelected = ayah.id === selectedId;
@@ -150,20 +206,26 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
                 {!readingMode && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
                 {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
-                <span className="ayah-text flex-1" style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * 1.8}rem` }}>
+                <span className={`ayah-text flex-1 ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
                   {ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
+                  {showEnglish && translationsByAyahId[ayah.id]?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{translationsByAyahId[ayah.id].en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
+                  {showUrdu && translationsByAyahId[ayah.id]?.ur && <span dir="rtl" lang="ur" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{translationsByAyahId[ayah.id].ur}<span className="ms-1 text-[10px] opacity-50">— Urdu translation</span></span>}
                 </span>
               </button>;
             })}
           </div>
-          <aside className="hidden xl:block sticky top-20 max-h-[calc(100vh-6rem)] rounded-2xl border border-brand-100 dark:border-brand-900 bg-paper-light dark:bg-paper-dark overflow-hidden shadow-sm">
-            {focused ? panel : <div className="p-5 text-sm text-ink-light/50 dark:text-ink-dark/50">Select an Ayah to see its Hifz status, audio, and translations here.</div>}
-          </aside>
         </div>
       </div>
-      {selectedId && !drawerOpen && <AyahToolsFloatingButton onClick={() => setDrawerOpen(true)} label="Ayah Tools" />}
-      <AyahToolsDrawer open={drawerOpen && !!focused} onClose={() => setDrawerOpen(false)}>{panel}</AyahToolsDrawer>
+      {drawerOpen && focused && (
+        <>
+          <button type="button" aria-label="Close Ayah tools" onClick={() => setDrawerOpen(false)} className="fixed inset-0 z-40 bg-black/30" />
+          <aside className="fixed inset-y-0 right-0 z-50 hidden w-[min(420px,92vw)] overflow-hidden border-l border-brand-100 dark:border-brand-900 bg-paper-light shadow-2xl dark:bg-paper-dark lg:flex lg:flex-col">
+            {panel}
+          </aside>
+          <AyahToolsDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>{panel}</AyahToolsDrawer>
+        </>
+      )}
     </div>
   );
 }
