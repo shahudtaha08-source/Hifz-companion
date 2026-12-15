@@ -147,11 +147,11 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               const isSelected = ayah.id === selectedId;
               const isPlaying = isAudioActive && playingAyah?.id === ayah.id;
               const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
-              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-50 dark:bg-gold-950/50 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
+              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
                 {!readingMode && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
                 {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
                 <span className="ayah-text flex-1" style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * 1.8}rem` }}>
-                  {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-700 dark:text-gold-300">Juz {initialJuzNumber} starts here</span>}
+                  {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
                   {ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
                 </span>
               </button>;
