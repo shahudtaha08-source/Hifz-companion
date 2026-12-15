@@ -18,14 +18,16 @@ export function getQuranBookmarks(): QuranBookmark[] {
     if (!value) return [];
     const parsed: unknown = JSON.parse(value);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is QuranBookmark =>
-      item && typeof item === "object" &&
-      (item.type === "page" || item.type === "ayah") &&
-      typeof item.id === "string" &&
-      Number.isInteger(item.page) && item.page >= 1 && item.page <= 604 &&
-      Number.isInteger(item.surahId) && item.surahId >= 1 && item.surahId <= 114 &&
-      typeof item.surahName === "string"
-    );
+    return parsed.filter((item): item is QuranBookmark => {
+      if (!item || typeof item !== "object") return false;
+      const value = item as Record<string, unknown>;
+      return (value.type === "page" || value.type === "ayah") &&
+        typeof value.id === "string" &&
+        typeof value.page === "number" && Number.isInteger(value.page) && value.page >= 1 && value.page <= 604 &&
+        typeof value.surahId === "number" && Number.isInteger(value.surahId) && value.surahId >= 1 && value.surahId <= 114 &&
+        typeof value.surahName === "string" &&
+        (value.type === "page" || (typeof value.ayahNumber === "number" && Number.isInteger(value.ayahNumber)));
+    });
   } catch {
     return [];
   }
