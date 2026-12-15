@@ -10,6 +10,7 @@ import { AyahToolsDrawer } from "@/components/quran/AyahToolsDrawer";
 import { ReciterSelector } from "@/components/quran/ReciterSelector";
 import { useAudioPlayer } from "@/features/audio-player/AudioPlayerProvider";
 import { ReaderNavigation } from "@/features/quran-reader/ReaderNavigation";
+import { saveQuranBookmark } from "@/features/quran-reader/bookmarks";
 
 const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
   NOT_STARTED: "bg-transparent", LEARNING: "bg-gold-500", MEMORIZED: "bg-brand-500", NEEDS_REVISION: "bg-orange-400", WEAK: "bg-red-400", RE_MEMORIZING: "bg-purple-400", FORGOTTEN: "bg-ink-light/30 dark:bg-ink-dark/30",
@@ -32,6 +33,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const displayedFontScale = fontScale ?? 1.65;
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
   const [readerMenuOpen, setReaderMenuOpen] = useState(false);
   const [readerMenuTab, setReaderMenuTab] = useState<"mushaf" | "ai">("mushaf");
   const [showEnglish, setShowEnglish] = useState(false);
@@ -134,6 +136,33 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     setDrawerOpen(true);
   }
 
+  function addBookmark(type: "page" | "ayah") {
+    const target = focused;
+    if (type === "ayah" && !target) {
+      setBookmarkNotice("Select an Ayah first.");
+      return;
+    }
+    const ayah = target ?? ayahs[0];
+    if (!ayah?.page) {
+      setBookmarkNotice("Page information is unavailable for this selection.");
+      return;
+    }
+    try {
+      saveQuranBookmark({
+        id: type === "page" ? `page:${ayah.page}` : `ayah:${ayah.id}`,
+        type,
+        page: ayah.page,
+        surahId: ayah.surahId,
+        surahName: ayah.surah.nameTransliterated,
+        ...(type === "ayah" ? { ayahNumber: ayah.numberInSurah } : {}),
+        createdAt: new Date().toISOString(),
+      });
+      setBookmarkNotice(type === "page" ? `Page ${ayah.page} bookmarked.` : `${ayah.surah.nameTransliterated} · Ayah ${ayah.numberInSurah} bookmarked.`);
+    } catch {
+      setBookmarkNotice("Could not save bookmark in this browser.");
+    }
+  }
+
   function toggleReaderTheme() {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
@@ -196,6 +225,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                     <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Page Layout follows the stored Madani Mushaf page numbers.</p>
                   </section>
                   <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Bookmarks</p>
+                    <button type="button" onClick={() => addBookmark("page")} className="min-h-10 w-full rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-start text-xs hover:bg-brand-50 dark:hover:bg-brand-950">☆ Bookmark Page {pageLayout ? initialPageNumber : (focused?.page ?? ayahs[0]?.page)}</button>
+                    {bookmarkNotice && <p role="status" className="text-[10px] text-brand-700 dark:text-brand-300">{bookmarkNotice}</p>}
+                    <Link href="/bookmarks" onClick={() => setReaderMenuOpen(false)} className="block text-xs text-brand-700 underline underline-offset-2 dark:text-brand-300">View all bookmarks →</Link>
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf Display</p>
                     <div className="space-y-1.5">
                       <span className="text-xs">Script</span>
@@ -227,7 +262,10 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               ) : (
                 <div className="space-y-2">
                   <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">Selected Ayah{focused ? ` · ${focused.surah.id}:${focused.numberInSurah}` : " · none selected"}</p>
-                  <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
+                  <button type="button" onClick={() => { addBookmark("ayah"); }} disabled={!focused} className="w-full rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-start text-xs disabled:opacity-40">☆ Bookmark selected Ayah</button>
+                  {bookmarkNotice && <p role="status" className="text-[10px] text-brand-700 dark:text-brand-300">{bookmarkNotice}</p>}
+                  <Link href="/bookmarks" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">View all bookmarks <span className="float-right">→</span></Link>
+                                    <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
                   {focused && <Link href={`/mutashabihat?ayahId=${focused.id}`} onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">✦ Mutashabihat <span className="float-right">→</span></Link>}
                   <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🧠 Memorization tools <span className="float-right">→</span></Link>
                   <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🔄 Revision tools <span className="float-right">→</span></Link>
