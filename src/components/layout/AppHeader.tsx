@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ThemeCustomizer } from "@/components/layout/ThemeCustomizer";
 
 const NAV_LINKS = [
   { href: "/", label: "Dashboard" },
@@ -58,10 +59,12 @@ export function AppHeader() {
             </Link>
           ))}
           <ThemeButton dark={dark} onClick={toggleDark} />
+          <ThemeCustomizer />
         </nav>
 
         <div className="flex lg:hidden items-center gap-2">
           <ThemeButton dark={dark} onClick={toggleDark} />
+          <ThemeCustomizer />
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
