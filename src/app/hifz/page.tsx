@@ -54,12 +54,9 @@ export default async function HifzPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 text-xs">
           <Stat label="To Memorize" value={overall.notStarted} />
           <Stat label="Learning" value={overall.learning} />
-          <Stat label="Weak" value={overall.weak} />
-          <Stat label="Needs Revision" value={overall.needsRevision} />
           <Stat label="Memorized" value={overall.memorized} />
-          <Stat label="Learning" value={overall.learning} />
-          <Stat label="Needs Revision" value={overall.needsRevision} />
           <Stat label="Weak" value={overall.weak} />
+          <Stat label="Needs Revision" value={overall.needsRevision} />
           <Stat label="Re-memorizing" value={overall.reMemorizing} />
         </div>
       </section>
