@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 
 const STORAGE_KEY = "hifz-accent-color";
 const DEFAULT_ACCENT = "#3a6342";
-const SHADE_STEPS: Array<[number, number]> = [
-  [50, 0.94], [100, 0.88], [200, 0.75], [300, 0.62], [400, 0.48],
-  [500, 0.35], [600, 0.24], [700, 0.15], [800, 0.10], [900, 0.06], [950, 0.025],
+const SHADE_STEPS: Array<[number, number, "white" | "black" | "accent"]> = [
+  [50, 0.94, "white"], [100, 0.88, "white"], [200, 0.75, "white"],
+  [300, 0.62, "white"], [400, 0.48, "white"], [500, 0.35, "white"],
+  [600, 0, "accent"], [700, 0.15, "black"], [800, 0.30, "black"],
+  [900, 0.45, "black"], [950, 0.65, "black"],
 ];
 
 function applyAccent(hex: string) {
@@ -14,8 +16,12 @@ function applyAccent(hex: string) {
   if (!/^[0-9a-fA-F]{6}$/.test(normalized)) return;
   const rgb = [0, 2, 4].map((offset) => parseInt(normalized.slice(offset, offset + 2), 16));
   const root = document.documentElement;
-  for (const [shade, whiteMix] of SHADE_STEPS) {
-    const channels = rgb.map((channel) => Math.round(channel * (1 - whiteMix) + 255 * whiteMix));
+  for (const [shade, mix, direction] of SHADE_STEPS) {
+    const channels = rgb.map((channel) => {
+      if (direction === "white") return Math.round(channel * (1 - mix) + 255 * mix);
+      if (direction === "black") return Math.round(channel * (1 - mix));
+      return channel;
+    });
     root.style.setProperty(`--brand-${shade}`, channels.join(" "));
   }
   root.style.setProperty("--brand-600-solid", hex);
