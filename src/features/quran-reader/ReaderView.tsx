@@ -167,6 +167,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 <span className="text-xs">Script</span>
                 <select aria-label="Mushaf script" value="uthmani" disabled className="rounded-lg border border-brand-200 dark:border-brand-800 bg-transparent px-2 py-2 text-xs opacity-80">
                   <option value="uthmani">Uthmani (available)</option>
+                  <option value="indopak" disabled>Indo-Pak (verified source integration pending)</option>
                 </select>
                 <span className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak is shown as unavailable until a verified, licensed text source is integrated.</span>
               </div>
