@@ -190,7 +190,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                   <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Reading Layout</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <button type="button" aria-pressed={!pageLayout} onClick={() => { if (pageLayout && focused) router.push(`/reader/${focused.surahId}?ayah=${focused.numberInSurah}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${!pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>☷ List Layout</button>
+                      <button type="button" aria-pressed={!pageLayout} onClick={() => { const target = focused ?? ayahs[0]; if (pageLayout && target) router.push(`/reader/${target.surahId}?ayah=${target.numberInSurah}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${!pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>☷ List Layout</button>
                       <button type="button" aria-pressed={pageLayout} onClick={() => { const page = focused?.page ?? initialPageNumber ?? ayahs[0]?.page; if (page) router.push(`/reader/page/${page}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>▤ Page Layout</button>
                     </div>
                     <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Page Layout follows the stored Madani Mushaf page numbers.</p>
@@ -249,7 +249,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           )}
         </div>
 
-        <div className={pageLayout ? "max-w-[760px] mx-auto min-h-[78vh] rounded-md border border-[#d7c9a7] dark:border-brand-800 bg-[#fffdf5] dark:bg-[#1c211c] px-5 py-8 sm:px-10 sm:py-12 shadow-sm pb-24" : "max-w-reader mx-auto space-y-1 pb-24"}>
+        <div dir={pageLayout ? "rtl" : undefined} className={pageLayout ? "max-w-[760px] mx-auto min-h-[78vh] rounded-md border border-[#d7c9a7] dark:border-brand-800 bg-[#fffdf5] dark:bg-[#1c211c] px-5 py-8 sm:px-10 sm:py-12 shadow-sm pb-24 text-right leading-[2.5]" : "max-w-reader mx-auto space-y-1 pb-24"}>
           {pageLayout && <div className="mb-6 flex items-center justify-between border-b border-[#d7c9a7] dark:border-brand-800 pb-3 text-[10px] tracking-wide text-ink-light/45 dark:text-ink-dark/45"><span>AL-QUR’AN AL-KAREEM</span><span>JUZ {ayahs[0]?.juz ?? "—"}</span></div>}
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
