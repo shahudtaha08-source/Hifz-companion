@@ -31,6 +31,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [readerMenuOpen, setReaderMenuOpen] = useState(false);
+  const [readerMenuTab, setReaderMenuTab] = useState<"mushaf" | "ai">("mushaf");
   const [showEnglish, setShowEnglish] = useState(false);
   const [showUrdu, setShowUrdu] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
@@ -145,64 +146,71 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
             <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{surah?.nameArabic}</span></h1>
             <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{surah?.revelationType} · {surah?.totalAyahs} ayahs</p>
           </div>
-          <button type="button" onClick={() => setReaderMenuOpen((open) => !open)} aria-label="Open reader menu" aria-expanded={readerMenuOpen} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark px-3 text-lg shadow-sm">
-            {readerMenuOpen ? "✕" : "☰"}
-          </button>
+
         </div>
 
-        {readerMenuOpen && (
-          <div className="mb-4 rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-lg space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Reader settings & tools</h2>
-              <button type="button" onClick={() => setReaderMenuOpen(false)} className="text-xs text-brand-700 dark:text-brand-300">Close</button>
-            </div>
-            <section className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Recitation</p>
-              <ReciterSelector />
-              <button type="button" onClick={() => setDrawerOpen(true)} disabled={!focused} className="rounded-lg border border-brand-200 dark:border-brand-800 px-3 py-2 text-xs disabled:opacity-40">Open selected Ayah tools</button>
-            </section>
-            <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf display</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs">Script</span>
-                <select aria-label="Mushaf script" value="uthmani" disabled className="rounded-lg border border-brand-200 dark:border-brand-800 bg-transparent px-2 py-2 text-xs opacity-80">
-                  <option value="uthmani">Uthmani (available)</option>
-                  <option value="indopak" disabled>Indo-Pak (verified source integration pending)</option>
-                </select>
-                <span className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak is shown as unavailable until a verified, licensed text source is integrated.</span>
-              </div>
-              <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={compactLayout} onChange={(event) => setCompactLayout(event.target.checked)} />
-                Compact Ayah spacing
-              </label>
-              <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={noDiacritics} onChange={(event) => setNoDiacritics(event.target.checked)} />
-                No diacritics (remove harakat)
-              </label>
-              <label className="flex items-center gap-2 text-xs opacity-60" title="Verified character-level Tajweed annotations are not integrated yet.">
-                <input type="checkbox" disabled />
-                Tajweed colour coding (annotation data pending)
-              </label>
-              <label className="flex items-center gap-2 text-xs opacity-60" title="A verified transliteration dataset is not included yet.">
-                <input type="checkbox" disabled />
-                Transliteration (dataset not integrated)
-              </label>
-            </section>
-            <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Translation</p>
-              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showEnglish} onChange={(event) => setShowEnglish(event.target.checked)} /> English translation</label>
-              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showUrdu} onChange={(event) => setShowUrdu(event.target.checked)} /> Urdu translation</label>
-            </section>
-            <section className="flex flex-wrap items-center gap-2 border-t border-brand-100 dark:border-brand-900 pt-3">
-              <span className="text-xs">Text size</span>
-              <button type="button" onClick={() => setFontScale((size) => Math.max(1.25, Math.round(((size ?? 1.65) - 0.1) * 100) / 100))} className="min-h-9 min-w-9 rounded-lg border border-brand-200 dark:border-brand-800 text-sm" aria-label="Decrease Quran text size">A−</button>
-              <span className="min-w-10 text-center text-xs tabular-nums">{Math.round(displayedFontScale * 100)}%</span>
-              <button type="button" onClick={() => setFontScale((size) => Math.min(3, Math.round(((size ?? 1.65) + 0.1) * 100) / 100))} className="min-h-9 min-w-9 rounded-lg border border-brand-200 dark:border-brand-800 text-sm" aria-label="Increase Quran text size">A+</button>
-              <button type="button" onClick={() => setReadingMode((mode) => !mode)} className="min-h-9 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs">{readingMode ? "Exit reading mode" : "Reading mode"}</button>
-              <button type="button" onClick={toggleReaderTheme} className="min-h-9 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs">{darkTheme ? "☀ Light theme" : "◐ Dark theme"}</button>
-            </section>
+        <div className="fixed right-3 top-1/2 z-[60] flex -translate-y-1/2 items-start gap-2 sm:right-5">
+          <div className="flex flex-col gap-2 rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light/95 dark:bg-paper-dark/95 p-1.5 shadow-xl backdrop-blur">
+            <button type="button" onClick={() => { setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !(open && readerMenuTab === "mushaf")); }} aria-label="Mushaf settings" aria-expanded={readerMenuOpen && readerMenuTab === "mushaf"} className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-[10px] font-semibold transition-colors ${readerMenuOpen && readerMenuTab === "mushaf" ? "bg-brand-600 text-white" : "text-ink-light dark:text-ink-dark hover:bg-brand-50 dark:hover:bg-brand-950"}`}>
+              <span className="text-lg leading-none">☷</span><span>Mushaf</span>
+            </button>
+            <button type="button" onClick={() => { setReaderMenuTab("ai"); setReaderMenuOpen((open) => !(open && readerMenuTab === "ai")); }} aria-label="AI tools" aria-expanded={readerMenuOpen && readerMenuTab === "ai"} className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-[10px] font-semibold transition-colors ${readerMenuOpen && readerMenuTab === "ai" ? "bg-brand-600 text-white" : "text-ink-light dark:text-ink-dark hover:bg-brand-50 dark:hover:bg-brand-950"}`}>
+              <span className="text-lg leading-none">✦</span><span>AI Tools</span>
+            </button>
           </div>
-        )}
+          {readerMenuOpen && (
+            <section aria-label={readerMenuTab === "mushaf" ? "Mushaf settings" : "AI tools"} className="max-h-[min(78vh,720px)] w-[min(340px,calc(100vw-88px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">{readerMenuTab === "mushaf" ? "Mushaf Settings" : "AI & Study Tools"}</h2>
+                <button type="button" onClick={() => setReaderMenuOpen(false)} aria-label="Close reader controls" className="rounded-lg px-2 py-1 text-sm text-ink-light/50 hover:bg-brand-50 dark:text-ink-dark/50 dark:hover:bg-brand-950">✕</button>
+              </div>
+              {readerMenuTab === "mushaf" ? (
+                <div className="space-y-4">
+                  <section className="space-y-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Recitation</p>
+                    <ReciterSelector />
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf display</p>
+                    <div className="space-y-1.5">
+                      <span className="text-xs">Script</span>
+                      <select aria-label="Mushaf script" value="uthmani" disabled className="w-full rounded-lg border border-brand-200 dark:border-brand-800 bg-transparent px-2 py-2 text-xs opacity-80">
+                        <option value="uthmani">Uthmani (available)</option>
+                        <option value="indopak" disabled>Indo-Pak (verified source integration pending)</option>
+                      </select>
+                      <span className="block text-[10px] text-ink-light/45 dark:text-ink-dark/45">Indo-Pak becomes selectable after verified text integration.</span>
+                    </div>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={compactLayout} onChange={(event) => setCompactLayout(event.target.checked)} /> Compact Ayah spacing</label>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={noDiacritics} onChange={(event) => setNoDiacritics(event.target.checked)} /> No diacritics (remove harakat)</label>
+                    <label className="flex items-center gap-2 text-xs opacity-60" title="Verified character-level Tajweed annotations are not integrated yet."><input type="checkbox" disabled /> Tajweed colour coding (pending data)</label>
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Translation</p>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showEnglish} onChange={(event) => setShowEnglish(event.target.checked)} /> English translation</label>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showUrdu} onChange={(event) => setShowUrdu(event.target.checked)} /> Urdu translation</label>
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <div className="flex items-center justify-between gap-2"><span className="text-xs">Text size</span><span className="text-xs tabular-nums">{Math.round(displayedFontScale * 100)}%</span></div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setFontScale((size) => Math.max(1.25, Math.round(((size ?? 1.65) - 0.1) * 100) / 100))} className="min-h-9 flex-1 rounded-lg border border-brand-200 dark:border-brand-800 text-sm" aria-label="Decrease Quran text size">A−</button>
+                      <button type="button" onClick={() => setFontScale((size) => Math.min(3, Math.round(((size ?? 1.65) + 0.1) * 100) / 100))} className="min-h-9 flex-1 rounded-lg border border-brand-200 dark:border-brand-800 text-sm" aria-label="Increase Quran text size">A+</button>
+                    </div>
+                    <button type="button" onClick={() => setReadingMode((mode) => !mode)} className="min-h-9 w-full rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs">{readingMode ? "Exit reading mode" : "Reading mode"}</button>
+                    <button type="button" onClick={toggleReaderTheme} className="min-h-9 w-full rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs">{darkTheme ? "☀ Light theme" : "◐ Dark theme"}</button>
+                  </section>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">Tools for the selected Ayah{focused ? ` · ${focused.surah.id}:${focused.numberInSurah}` : ""}.</p>
+                  <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
+                  {focused && <Link href={`/mutashabihat?ayahId=${focused.id}`} onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">✦ Mutashabihat <span className="float-right">→</span></Link>}
+                  <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🧠 Memorization tools <span className="float-right">→</span></Link>
+                  <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🔄 Revision tools <span className="float-right">→</span></Link>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
 
         <div className="sticky top-16 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
           <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
