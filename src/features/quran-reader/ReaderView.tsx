@@ -57,6 +57,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }
 
   useEffect(() => {
+    if (!initialSelectedAyahId) return;
+    const element = ayahElementsRef.current.get(initialSelectedAyahId);
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [initialSelectedAyahId]);
+
+  useEffect(() => {
     const savedScale = Number(window.localStorage.getItem("hifz-reader-font-scale"));
     if (Number.isFinite(savedScale) && savedScale >= 1.25 && savedScale <= 3) setFontScale(savedScale);
     setPreferencesLoaded(true);
@@ -103,7 +109,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           </div>
         </div>
 
-        <div className="mb-4"><ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} /></div>
+        <div className="mb-4"><ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} /></div>
 
         <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 xl:items-start">
           <div className="max-w-reader mx-auto xl:mx-0 space-y-1 pb-24 xl:pb-0">
