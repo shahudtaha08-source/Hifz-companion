@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { TouchEvent } from "react";
 import Link from "next/link";
-import type { AyahWithSurah, HifzStatus } from "@/types/quran";
+import { useRouter } from "next/navigation";
+import type { AyahWithSurah, HifzStatus, SurahSummary } from "@/types/quran";
 import { AyahToolsPanel, type AyahTranslations } from "@/components/quran/AyahToolsPanel";
 import { AyahToolsDrawer } from "@/components/quran/AyahToolsDrawer";
 import { AyahToolsFloatingButton } from "@/components/quran/AyahToolsFloatingButton";
@@ -15,9 +16,14 @@ const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
   NOT_STARTED: "bg-transparent", LEARNING: "bg-gold-500", MEMORIZED: "bg-brand-500", NEEDS_REVISION: "bg-orange-400", WEAK: "bg-red-400", RE_MEMORIZING: "bg-purple-400", FORGOTTEN: "bg-ink-light/30 dark:bg-ink-dark/30",
 };
 
-export function ReaderView({ ayahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null }: {
-  ayahs: AyahWithSurah[]; statusByAyahId: Record<string, HifzStatus>; translationsByAyahId: Record<string, AyahTranslations>; initialSelectedAyahId?: string | null;
+export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null }: {
+  ayahs: AyahWithSurah[];
+  surahs: SurahSummary[];
+  statusByAyahId: Record<string, HifzStatus>;
+  translationsByAyahId: Record<string, AyahTranslations>;
+  initialSelectedAyahId?: string | null;
 }) {
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedAyahId);
   const [readingMode, setReadingMode] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(!!initialSelectedAyahId);
@@ -28,7 +34,25 @@ export function ReaderView({ ayahs, statusByAyahId, translationsByAyahId, initia
   const playingAyah = currentAyahRef && surah && currentAyahRef.surahId === surah.id ? ayahs.find((a) => a.numberInSurah === currentAyahRef.numberInSurah) ?? null : null;
   const focusId = isAudioActive && playingAyah ? playingAyah.id : selectedId;
   const focused = ayahs.find((a) => a.id === focusId) ?? null;
-  const ayahElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());\n  const touchStartRef = useRef<{ x: number; y: number } | null>(null);\n  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {\n    const touch = event.touches[0];\n    touchStartRef.current = { x: touch.clientX, y: touch.clientY };\n  }\n  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {\n    const start = touchStartRef.current;\n    touchStartRef.current = null;\n    if (!start || !surah) return;\n    const touch = event.changedTouches[0];\n    const dx = touch.clientX - start.x;\n    const dy = touch.clientY - start.y;\n    if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;\n    const destination = dx < 0 ? surah.id + 1 : surah.id - 1;\n    if (destination >= 1 && destination <= 114) window.location.href = `/reader/${destination}`;\n  }
+  const ayahElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
+    const touch = event.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || !surah) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;
+    const destination = dx < 0 ? surah.id + 1 : surah.id - 1;
+    if (destination >= 1 && destination <= 114) router.push(`/reader/${destination}`);
+  }
 
   useEffect(() => {
     if (!isAudioActive || !playingAyah) return;
@@ -62,7 +86,9 @@ export function ReaderView({ ayahs, statusByAyahId, translationsByAyahId, initia
           </div>
         </div>
 
-        <div className="mb-4"><ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} onSwipeStart={() => {}} onSwipeEnd={() => {}} /></div>\n\n        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 xl:items-start">
+        <div className="mb-4"><ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} /></div>
+
+        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 xl:items-start">
           <div className="max-w-reader mx-auto xl:mx-0 space-y-1 pb-24 xl:pb-0">
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
