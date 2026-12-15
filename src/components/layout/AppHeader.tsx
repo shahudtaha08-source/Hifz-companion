@@ -7,6 +7,7 @@ import { ThemeCustomizer } from "@/components/layout/ThemeCustomizer";
 const NAV_LINKS = [
   { href: "/", label: "Dashboard" },
   { href: "/reader", label: "Reader" },
+  { href: "/bookmarks", label: "Bookmarks" },
   { href: "/hifz", label: "My Hifz" },
   { href: "/mutashabihat", label: "Mutashabihat" },
   { href: "/search", label: "Search" },
