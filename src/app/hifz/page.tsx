@@ -17,26 +17,6 @@ export default async function HifzPage() {
     getWeakAyahs(userId, 20),
   ]);
 
-  if (!overall.hasAnyProgress) {
-    return (
-      <div className="max-w-reader mx-auto px-4 py-16 text-center">
-        <p className="text-lg text-brand-800 dark:text-brand-200">
-          Your Hifz journey starts here.
-        </p>
-        <p className="text-sm text-ink-light/60 dark:text-ink-dark/60 mt-2">
-          Mark ayahs as you learn and memorize them in the reader, and your progress will show
-          up here.
-        </p>
-        <Link
-          href="/reader"
-          className="inline-block mt-6 rounded-md bg-brand-600 text-white px-4 py-2 text-sm hover:bg-brand-700"
-        >
-          Start Hifz
-        </Link>
-      </div>
-    );
-  }
-
   // Only show Surahs/Juz the user has actually touched, so this page stays
   // useful (not 114 mostly-empty rows) while remaining fully data-driven.
   const touchedSurahs = surahProgress.filter((s) => s.total - s.notStarted > 0);
@@ -49,6 +29,12 @@ export default async function HifzPage() {
         Progress across the whole Quran, based on the status you've set for each ayah.
       </p>
 
+      {!overall.hasAnyProgress && (
+        <div className="mb-5 rounded-lg border border-brand-100 dark:border-brand-900 bg-brand-50/50 dark:bg-brand-950/30 p-4 text-sm">
+          Your progress is currently at zero. Mark an Ayah as Learning, Memorized, Weak, or Needs Revision in the Quran reader and this dashboard will update.
+        </div>
+      )}
+
       <section className="rounded-lg border border-brand-100 dark:border-brand-900 p-5">
         <div className="flex items-baseline justify-between mb-2">
           <p className="text-sm font-medium">Overall Progress</p>
@@ -57,11 +43,20 @@ export default async function HifzPage() {
           </p>
         </div>
         <ProgressBar percentage={overall.percentage} />
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mt-5 text-xs">
-          <Stat label="Memorized" value={overall.memorized} />
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Link href="/hifz/continue" className="rounded-md bg-brand-600 text-white px-3 py-2 text-xs hover:bg-brand-700">
+            Continue
+          </Link>
+          <Link href="/reader" className="rounded-md border border-brand-300 dark:border-brand-700 px-3 py-2 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">
+            Open Quran Reader
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 text-xs">
+          <Stat label="To Memorize" value={overall.notStarted} />
           <Stat label="Learning" value={overall.learning} />
-          <Stat label="Needs Revision" value={overall.needsRevision} />
+          <Stat label="Memorized" value={overall.memorized} />
           <Stat label="Weak" value={overall.weak} />
+          <Stat label="Needs Revision" value={overall.needsRevision} />
           <Stat label="Re-memorizing" value={overall.reMemorizing} />
         </div>
       </section>

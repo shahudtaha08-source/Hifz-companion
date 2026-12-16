@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { TouchEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, TouchEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AyahWithSurah, HifzStatus, SurahSummary } from "@/types/quran";
@@ -10,28 +10,37 @@ import { AyahToolsDrawer } from "@/components/quran/AyahToolsDrawer";
 import { ReciterSelector } from "@/components/quran/ReciterSelector";
 import { useAudioPlayer } from "@/features/audio-player/AudioPlayerProvider";
 import { ReaderNavigation } from "@/features/quran-reader/ReaderNavigation";
+import { saveQuranBookmark } from "@/features/quran-reader/bookmarks";
 
 const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
   NOT_STARTED: "bg-transparent", LEARNING: "bg-gold-500", MEMORIZED: "bg-brand-500", NEEDS_REVISION: "bg-orange-400", WEAK: "bg-red-400", RE_MEMORIZING: "bg-purple-400", FORGOTTEN: "bg-ink-light/30 dark:bg-ink-dark/30",
 };
 
-export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null, initialJuzNumber = null }: {
+export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null, initialJuzNumber = null, initialPageNumber = null }: {
   ayahs: AyahWithSurah[];
   surahs: SurahSummary[];
   statusByAyahId: Record<string, HifzStatus>;
   translationsByAyahId: Record<string, AyahTranslations>;
   initialSelectedAyahId?: string | null;
   initialJuzNumber?: number | null;
+  initialPageNumber?: number | null;
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedAyahId);
   const [readingMode, setReadingMode] = useState(false);
+  const pageLayout = initialPageNumber !== null;
   const [fontScale, setFontScale] = useState<number | null>(null);
   const displayedFontScale = fontScale ?? 1.65;
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
   const [readerMenuOpen, setReaderMenuOpen] = useState(false);
   const [readerMenuTab, setReaderMenuTab] = useState<"mushaf" | "ai">("mushaf");
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [verticalSwipeEnabled, setVerticalSwipeEnabled] = useState(true);
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const menuDragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppressMenuClickRef = useRef(false);
   const [showEnglish, setShowEnglish] = useState(false);
   const [showUrdu, setShowUrdu] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
@@ -68,7 +77,27 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
+    if (verticalSwipeEnabled && Math.abs(dy) >= 110 && Math.abs(dx) < 70) {
+      // Edge-only vertical gestures preserve ordinary mid-page reading scroll.
+      const startedAtEdge = start.y <= 88 || start.y >= window.innerHeight - 88;
+      if (startedAtEdge) {
+        const direction = dy < 0 ? 1 : -1;
+        if (pageLayout && initialPageNumber !== null) {
+          const page = initialPageNumber + direction;
+          if (page >= 1 && page <= 604) router.push(`/reader/page/${page}`);
+        } else {
+          const nextSurah = surah.id + direction;
+          if (nextSurah >= 1 && nextSurah <= 114) router.push(`/reader/${nextSurah}`);
+        }
+        return;
+      }
+    }
     if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;
+    if (pageLayout && initialPageNumber !== null) {
+      const destinationPage = dx < 0 ? initialPageNumber + 1 : initialPageNumber - 1;
+      if (destinationPage >= 1 && destinationPage <= 604) router.push(`/reader/page/${destinationPage}`);
+      return;
+    }
     const destination = dx < 0 ? surah.id + 1 : surah.id - 1;
     if (destination >= 1 && destination <= 114) router.push(`/reader/${destination}`);
   }
@@ -99,6 +128,27 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }, []);
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("hifz-reader-menu-position");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { x?: number; y?: number };
+        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+          setMenuPosition({ x: Math.max(8, Math.min(window.innerWidth - 64, parsed.x as number)), y: Math.max(8, Math.min(window.innerHeight - 64, parsed.y as number)) });
+        }
+      }
+    } catch {
+      // Keep the default floating position when saved positioning is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!menuPosition) return;
+    try { window.localStorage.setItem("hifz-reader-menu-position", JSON.stringify(menuPosition)); } catch {
+      // Dragging remains available for the current session.
+    }
+  }, [menuPosition]);
+
+  useEffect(() => {
     if (!preferencesLoaded || fontScale === null) return;
     try {
       window.localStorage.setItem("hifz-reader-font-scale", String(fontScale));
@@ -121,10 +171,62 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     if (!(rect.top >= buffer && rect.bottom <= window.innerHeight - buffer)) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [playingAyah?.id, isAudioActive]);
 
+  function handleMenuPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    menuDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: menuPosition?.x ?? rect.left, originY: menuPosition?.y ?? rect.top, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function handleMenuPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = menuDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    setMenuPosition({
+      x: Math.min(Math.max(8, window.innerWidth - 64), Math.max(8, drag.originX + dx)),
+      y: Math.min(Math.max(8, window.innerHeight - 64), Math.max(8, drag.originY + dy)),
+    });
+  }
+  function handleMenuPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = menuDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    suppressMenuClickRef.current = drag.moved;
+    menuDragRef.current = null;
+  }
+
   function handleStatusChange(ayahId: string, status: HifzStatus | "NOT_STARTED") { setStatuses((prev) => ({ ...prev, [ayahId]: status })); }
   function selectAyah(id: string) {
     setSelectedId(id);
     setDrawerOpen(true);
+  }
+
+  function addBookmark(type: "page" | "ayah") {
+    const target = focused;
+    if (type === "ayah" && !target) {
+      setBookmarkNotice("Select an Ayah first.");
+      return;
+    }
+    const ayah = target ?? ayahs[0];
+    if (!ayah?.page) {
+      setBookmarkNotice("Page information is unavailable for this selection.");
+      return;
+    }
+    try {
+      saveQuranBookmark({
+        id: type === "page" ? `page:${ayah.page}` : `ayah:${ayah.id}`,
+        type,
+        page: ayah.page,
+        surahId: ayah.surahId,
+        surahName: ayah.surah.nameTransliterated,
+        ...(type === "ayah" ? { ayahNumber: ayah.numberInSurah } : {}),
+        createdAt: new Date().toISOString(),
+      });
+      setBookmarkNotice(type === "page" ? `Page ${ayah.page} bookmarked.` : `${ayah.surah.nameTransliterated} · Ayah ${ayah.numberInSurah} bookmarked.`);
+    } catch {
+      setBookmarkNotice("Could not save bookmark in this browser.");
+    }
   }
 
   function toggleReaderTheme() {
@@ -143,16 +245,21 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <Link href="/reader" className="text-xs text-ink-light/50 dark:text-ink-dark/50 hover:text-brand-600">← All Surahs</Link>
-            <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{surah?.nameArabic}</span></h1>
-            <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{surah?.revelationType} · {surah?.totalAyahs} ayahs</p>
+            <h1 className="text-lg sm:text-xl font-medium mt-1 break-words">{pageLayout ? `Mushaf Page ${initialPageNumber}` : surah?.nameTransliterated}<span className="ayah-text ms-2 sm:ms-3 text-xl sm:text-2xl text-ink-light/80 dark:text-ink-dark/80">{!pageLayout && surah?.nameArabic}</span></h1>
+            <p className="text-xs text-ink-light/50 dark:text-ink-dark/50 mt-0.5 capitalize">{pageLayout ? `Page ${initialPageNumber} · ${ayahs.length} Ayahs` : `${surah?.revelationType} · ${surah?.totalAyahs} ayahs`}</p>
           </div>
 
         </div>
 
-        <div className="fixed right-3 top-1/2 z-[60] flex -translate-y-1/2 items-center gap-2 sm:right-5">
+        <div className="fixed z-[60] flex items-center gap-2" style={menuPosition ? { left: menuPosition.x, top: menuPosition.y } : { right: 12, top: "50%", transform: "translateY(-50%)" }}>
           <button
             type="button"
-            onClick={() => { setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !open); }}
+            style={{ touchAction: "none" }}
+            onPointerDown={handleMenuPointerDown}
+            onPointerMove={handleMenuPointerMove}
+            onPointerUp={handleMenuPointerUp}
+            onPointerCancel={handleMenuPointerUp}
+            onClick={() => { if (suppressMenuClickRef.current) { suppressMenuClickRef.current = false; return; } setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !open); }}
             aria-label="Open reader menu"
             aria-expanded={readerMenuOpen}
             aria-controls="reader-control-panel"
@@ -162,7 +269,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
             <span className="mt-0.5 text-[9px] font-semibold">MENU</span>
           </button>
           {readerMenuOpen && (
-            <section id="reader-control-panel" aria-label="Reader controls" className="max-h-[min(82vh,760px)] w-[min(360px,calc(100vw-92px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl">
+            <section id="reader-control-panel" aria-label="Reader controls" className="fixed right-3 top-3 z-[59] max-h-[calc(100dvh-24px)] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl sm:right-5 sm:top-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">Reader Controls</h2>
@@ -179,6 +286,25 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                   <section className="space-y-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Recitation</p>
                     <ReciterSelector />
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Reading Layout</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" aria-pressed={!pageLayout} onClick={() => { const target = focused ?? ayahs[0]; if (pageLayout && target) router.push(`/reader/${target.surahId}?ayah=${target.numberInSurah}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${!pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>☷ List Layout</button>
+                      <button type="button" aria-pressed={pageLayout} onClick={() => { const page = focused?.page ?? initialPageNumber ?? ayahs[0]?.page; if (page) router.push(`/reader/page/${page}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>▤ Page Layout</button>
+                    </div>
+                    <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Page Layout follows the stored Madani Mushaf page numbers.</p>
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Navigation Gestures</p>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={verticalSwipeEnabled} onChange={(event) => setVerticalSwipeEnabled(event.target.checked)} /> Enable vertical swipe navigation</label>
+                    <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Swipe up/down from the top or bottom edge to change page or Surah. Mid-page swipes remain normal scrolling.</p>
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Bookmarks</p>
+                    <button type="button" onClick={() => addBookmark("page")} className="min-h-10 w-full rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-start text-xs hover:bg-brand-50 dark:hover:bg-brand-950">☆ Bookmark Page {pageLayout ? initialPageNumber : (focused?.page ?? ayahs[0]?.page)}</button>
+                    {bookmarkNotice && <p role="status" className="text-[10px] text-brand-700 dark:text-brand-300">{bookmarkNotice}</p>}
+                    <Link href="/bookmarks" onClick={() => setReaderMenuOpen(false)} className="block text-xs text-brand-700 underline underline-offset-2 dark:text-brand-300">View all bookmarks →</Link>
                   </section>
                   <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Mushaf Display</p>
@@ -212,7 +338,10 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
               ) : (
                 <div className="space-y-2">
                   <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">Selected Ayah{focused ? ` · ${focused.surah.id}:${focused.numberInSurah}` : " · none selected"}</p>
-                  <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
+                  <button type="button" onClick={() => { addBookmark("ayah"); }} disabled={!focused} className="w-full rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-start text-xs disabled:opacity-40">☆ Bookmark selected Ayah</button>
+                  {bookmarkNotice && <p role="status" className="text-[10px] text-brand-700 dark:text-brand-300">{bookmarkNotice}</p>}
+                  <Link href="/bookmarks" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">View all bookmarks <span className="float-right">→</span></Link>
+                                    <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
                   {focused && <Link href={`/mutashabihat?ayahId=${focused.id}`} onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">✦ Mutashabihat <span className="float-right">→</span></Link>}
                   <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🧠 Memorization tools <span className="float-right">→</span></Link>
                   <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🔄 Revision tools <span className="float-right">→</span></Link>
@@ -222,21 +351,34 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           )}
         </div>
 
-        <div className="sticky top-16 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
-          <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
+        <div className="relative z-30 mb-3">
+          <button type="button" aria-expanded={navigationOpen} aria-controls="reader-navigation-drawer" onClick={() => setNavigationOpen((open) => !open)} className="flex min-h-10 w-full items-center justify-between rounded-xl border border-brand-200 dark:border-brand-800 bg-paper-light/95 dark:bg-paper-dark/95 px-3 text-xs font-semibold shadow-sm">
+            <span>{navigationOpen ? "Hide navigation" : "Surah / Ayah / Juz navigation"}</span>
+            <span aria-hidden="true" className={`transition-transform ${navigationOpen ? "rotate-180" : ""}`}>⌄</span>
+          </button>
+          {navigationOpen && <div id="reader-navigation-drawer" className="mt-2 rounded-xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-2 shadow-lg">
+            {pageLayout ? (
+              <nav aria-label="Mushaf page navigation" className="flex items-center justify-between gap-2">
+                <button type="button" disabled={initialPageNumber === 1} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) - 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">← Previous</button>
+                <span className="text-xs font-semibold tabular-nums">Page {initialPageNumber} / 604</span>
+                <button type="button" disabled={initialPageNumber === 604} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) + 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">Next →</button>
+              </nav>
+            ) : <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />}
+          </div>}
         </div>
 
-        <div className="max-w-reader mx-auto space-y-1 pb-24">
+        <div dir={pageLayout ? "rtl" : undefined} className={pageLayout ? "max-w-[760px] mx-auto min-h-[78vh] rounded-md border border-[#d7c9a7] dark:border-brand-800 bg-[#fffdf5] dark:bg-[#1c211c] px-5 py-8 sm:px-10 sm:py-12 shadow-sm pb-24 text-right leading-[2.5]" : "max-w-reader mx-auto space-y-1 pb-24"}>
+          {pageLayout && <div className="mb-6 flex items-center justify-between border-b border-[#d7c9a7] dark:border-brand-800 pb-3 text-[10px] tracking-wide text-ink-light/45 dark:text-ink-dark/45"><span>AL-QUR’AN AL-KAREEM</span><span>MUSHAF PAGE {initialPageNumber}</span></div>}
             {ayahs.map((ayah) => {
               const status = statuses[ayah.id] ?? "NOT_STARTED";
               const ayahTranslations = translationsByAyahId[ayah.id];
               const isSelected = ayah.id === focusId;
               const isPlaying = isAudioActive && playingAyah?.id === ayah.id;
               const isJuzStart = initialJuzNumber !== null && ayah.id === initialSelectedAyahId;
-              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={["flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
-                {!readingMode && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
-                {isSelected && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
-                <span className={`ayah-text flex-1 ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
+              return <button key={ayah.id} ref={(el) => { if (el) ayahElementsRef.current.set(ayah.id, el); else ayahElementsRef.current.delete(ayah.id); }} onClick={() => selectAyah(ayah.id)} aria-pressed={isSelected} className={[pageLayout ? "inline-flex items-center align-middle text-right rounded-lg px-1.5 py-1 mx-0.5 transition-colors" : "flex items-start gap-2 w-full text-right rounded-xl px-2.5 sm:px-3 py-3 transition-colors", isSelected ? "bg-gold-400/10 dark:bg-gold-500/10 ring-2 ring-gold-400 dark:ring-gold-600 shadow-sm" : "hover:bg-brand-50/60 dark:hover:bg-brand-950/60", isPlaying ? "border-l-4 border-brand-500 bg-brand-400/5" : isSelected ? "border-l-4 border-gold-500" : "border-l-4 border-transparent"].join(" ")}>
+                {!readingMode && !pageLayout && <span aria-hidden title={status === "NOT_STARTED" ? undefined : status} className={`mt-3 w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[status]}`} />}
+                {isSelected && !pageLayout && <span className="mt-1 shrink-0 rounded-full bg-gold-500 px-2 py-1 text-[10px] font-semibold text-white">Selected</span>}
+                <span className={`ayah-text ${pageLayout ? "inline" : "flex-1"} ${compactLayout ? "py-0" : "py-1"}`} style={{ fontSize: `${displayedFontScale}rem`, lineHeight: `${displayedFontScale * (compactLayout ? 1.55 : 1.8)}rem` }}>
                   {isJuzStart && <span className="mb-1 block text-start text-[11px] font-semibold tracking-wide text-gold-600 dark:text-gold-400">Juz {initialJuzNumber} starts here</span>}
                   {noDiacritics ? ayah.textUthmani.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") : ayah.textUthmani}<span className="ayah-text mx-1.5 text-brand-500 text-base sm:text-lg align-middle select-none">﴿{ayah.numberInSurah}﴾</span>
                   {showEnglish && ayahTranslations?.en && <span dir="ltr" className="mt-2 block text-start text-sm leading-relaxed text-ink-light/70 dark:text-ink-dark/70">{ayahTranslations.en}<span className="ms-1 text-[10px] opacity-50">— Saheeh International</span></span>}
