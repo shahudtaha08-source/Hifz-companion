@@ -36,6 +36,11 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
   const [readerMenuOpen, setReaderMenuOpen] = useState(false);
   const [readerMenuTab, setReaderMenuTab] = useState<"mushaf" | "ai">("mushaf");
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [verticalSwipeEnabled, setVerticalSwipeEnabled] = useState(true);
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const menuDragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppressMenuClickRef = useRef(false);
   const [showEnglish, setShowEnglish] = useState(false);
   const [showUrdu, setShowUrdu] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
@@ -72,6 +77,21 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
+    if (verticalSwipeEnabled && Math.abs(dy) >= 110 && Math.abs(dx) < 70) {
+      // Edge-only vertical gestures preserve ordinary mid-page reading scroll.
+      const startedAtEdge = start.y <= 88 || start.y >= window.innerHeight - 88;
+      if (startedAtEdge) {
+        const direction = dy < 0 ? 1 : -1;
+        if (pageLayout && initialPageNumber !== null) {
+          const page = initialPageNumber + direction;
+          if (page >= 1 && page <= 604) router.push(`/reader/page/${page}`);
+        } else {
+          const nextSurah = surah.id + direction;
+          if (nextSurah >= 1 && nextSurah <= 114) router.push(`/reader/${nextSurah}`);
+        }
+        return;
+      }
+    }
     if (Math.abs(dx) < 90 || Math.abs(dy) > 75) return;
     if (pageLayout && initialPageNumber !== null) {
       const destinationPage = dx < 0 ? initialPageNumber + 1 : initialPageNumber - 1;
@@ -129,6 +149,31 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     const buffer = 96;
     if (!(rect.top >= buffer && rect.bottom <= window.innerHeight - buffer)) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [playingAyah?.id, isAudioActive]);
+
+  function handleMenuPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    menuDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: menuPosition?.x ?? rect.left, originY: menuPosition?.y ?? rect.top, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function handleMenuPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = menuDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    setMenuPosition({
+      x: Math.min(Math.max(8, window.innerWidth - 64), Math.max(8, drag.originX + dx)),
+      y: Math.min(Math.max(8, window.innerHeight - 64), Math.max(8, drag.originY + dy)),
+    });
+  }
+  function handleMenuPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = menuDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    suppressMenuClickRef.current = drag.moved;
+    menuDragRef.current = null;
+  }
 
   function handleStatusChange(ayahId: string, status: HifzStatus | "NOT_STARTED") { setStatuses((prev) => ({ ...prev, [ayahId]: status })); }
   function selectAyah(id: string) {
@@ -188,7 +233,12 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
         <div className="fixed right-3 top-1/2 z-[60] flex -translate-y-1/2 items-center gap-2 sm:right-5">
           <button
             type="button"
-            onClick={() => { setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !open); }}
+            style={menuPosition ? { left: menuPosition.x, top: menuPosition.y, right: "auto", transform: "none", touchAction: "none" } : { touchAction: "none" }}
+            onPointerDown={handleMenuPointerDown}
+            onPointerMove={handleMenuPointerMove}
+            onPointerUp={handleMenuPointerUp}
+            onPointerCancel={handleMenuPointerUp}
+            onClick={() => { if (suppressMenuClickRef.current) { suppressMenuClickRef.current = false; return; } setReaderMenuTab("mushaf"); setReaderMenuOpen((open) => !open); }}
             aria-label="Open reader menu"
             aria-expanded={readerMenuOpen}
             aria-controls="reader-control-panel"
@@ -223,6 +273,11 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                       <button type="button" aria-pressed={pageLayout} onClick={() => { const page = focused?.page ?? initialPageNumber ?? ayahs[0]?.page; if (page) router.push(`/reader/page/${page}`); setReaderMenuOpen(false); }} className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${pageLayout ? "border-brand-500 bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-200" : "border-brand-200 dark:border-brand-800"}`}>▤ Page Layout</button>
                     </div>
                     <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Page Layout follows the stored Madani Mushaf page numbers.</p>
+                  </section>
+                  <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Navigation Gestures</p>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={verticalSwipeEnabled} onChange={(event) => setVerticalSwipeEnabled(event.target.checked)} /> Enable vertical swipe navigation</label>
+                    <p className="text-[10px] text-ink-light/45 dark:text-ink-dark/45">Swipe up/down from the top or bottom edge to change page or Surah. Mid-page swipes remain normal scrolling.</p>
                   </section>
                   <section className="space-y-2 border-t border-brand-100 dark:border-brand-900 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-light/45 dark:text-ink-dark/45">Bookmarks</p>
@@ -275,16 +330,20 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           )}
         </div>
 
-        <div className="sticky top-16 z-30 mb-4 bg-paper-light/95 py-2 backdrop-blur dark:bg-paper-dark/95">
-          {pageLayout ? (
-            <nav aria-label="Mushaf page navigation" className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 dark:border-brand-900 p-2">
-              <button type="button" disabled={initialPageNumber === 1} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) - 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">← Previous Page</button>
-              <span className="text-xs font-semibold tabular-nums">Page {initialPageNumber} / 604</span>
-              <button type="button" disabled={initialPageNumber === 604} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) + 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">Next Page →</button>
-            </nav>
-          ) : (
-            <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />
-          )}
+        <div className="relative z-30 mb-3">
+          <button type="button" aria-expanded={navigationOpen} aria-controls="reader-navigation-drawer" onClick={() => setNavigationOpen((open) => !open)} className="flex min-h-10 w-full items-center justify-between rounded-xl border border-brand-200 dark:border-brand-800 bg-paper-light/95 dark:bg-paper-dark/95 px-3 text-xs font-semibold shadow-sm">
+            <span>{navigationOpen ? "Hide navigation" : "Surah / Ayah / Juz navigation"}</span>
+            <span aria-hidden="true" className={`transition-transform ${navigationOpen ? "rotate-180" : ""}`}>⌄</span>
+          </button>
+          {navigationOpen && <div id="reader-navigation-drawer" className="mt-2 rounded-xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-2 shadow-lg">
+            {pageLayout ? (
+              <nav aria-label="Mushaf page navigation" className="flex items-center justify-between gap-2">
+                <button type="button" disabled={initialPageNumber === 1} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) - 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">← Previous</button>
+                <span className="text-xs font-semibold tabular-nums">Page {initialPageNumber} / 604</span>
+                <button type="button" disabled={initialPageNumber === 604} onClick={() => router.push(`/reader/page/${(initialPageNumber ?? 1) + 1}`)} className="min-h-10 rounded-lg border border-brand-200 dark:border-brand-800 px-3 text-xs disabled:opacity-40">Next →</button>
+              </nav>
+            ) : <ReaderNavigation surahs={surahs} currentSurahId={surah?.id ?? 1} totalAyahs={surah?.totalAyahs ?? 0} initialAyahNumber={ayahs.find((ayah) => ayah.id === initialSelectedAyahId)?.numberInSurah} />}
+          </div>}
         </div>
 
         <div dir={pageLayout ? "rtl" : undefined} className={pageLayout ? "max-w-[760px] mx-auto min-h-[78vh] rounded-md border border-[#d7c9a7] dark:border-brand-800 bg-[#fffdf5] dark:bg-[#1c211c] px-5 py-8 sm:px-10 sm:py-12 shadow-sm pb-24 text-right leading-[2.5]" : "max-w-reader mx-auto space-y-1 pb-24"}>
