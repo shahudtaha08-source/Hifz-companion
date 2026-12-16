@@ -177,7 +177,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     menuDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: menuPosition?.x ?? rect.left, originY: menuPosition?.y ?? rect.top, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
-  function handleMenuPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleMenuPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = menuDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -189,7 +189,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
       y: Math.min(Math.max(8, window.innerHeight - 64), Math.max(8, drag.originY + dy)),
     });
   }
-  function handleMenuPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleMenuPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = menuDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     suppressMenuClickRef.current = drag.moved;
