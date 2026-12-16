@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { TouchEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, TouchEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AyahWithSurah, HifzStatus, SurahSummary } from "@/types/quran";
@@ -128,6 +128,27 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }, []);
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("hifz-reader-menu-position");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { x?: number; y?: number };
+        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+          setMenuPosition({ x: Math.max(8, Math.min(window.innerWidth - 64, parsed.x as number)), y: Math.max(8, Math.min(window.innerHeight - 64, parsed.y as number)) });
+        }
+      }
+    } catch {
+      // Keep the default floating position when saved positioning is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!menuPosition) return;
+    try { window.localStorage.setItem("hifz-reader-menu-position", JSON.stringify(menuPosition)); } catch {
+      // Dragging remains available for the current session.
+    }
+  }, [menuPosition]);
+
+  useEffect(() => {
     if (!preferencesLoaded || fontScale === null) return;
     try {
       window.localStorage.setItem("hifz-reader-font-scale", String(fontScale));
@@ -150,7 +171,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     if (!(rect.top >= buffer && rect.bottom <= window.innerHeight - buffer)) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [playingAyah?.id, isAudioActive]);
 
-  function handleMenuPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleMenuPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     menuDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: menuPosition?.x ?? rect.left, originY: menuPosition?.y ?? rect.top, moved: false };
@@ -230,10 +251,10 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
 
         </div>
 
-        <div className="fixed right-3 top-1/2 z-[60] flex -translate-y-1/2 items-center gap-2 sm:right-5">
+        <div className="fixed z-[60] flex items-center gap-2" style={menuPosition ? { left: menuPosition.x, top: menuPosition.y } : { right: 12, top: "50%", transform: "translateY(-50%)" }}>
           <button
             type="button"
-            style={menuPosition ? { left: menuPosition.x, top: menuPosition.y, right: "auto", transform: "none", touchAction: "none" } : { touchAction: "none" }}
+            style={{ touchAction: "none" }}
             onPointerDown={handleMenuPointerDown}
             onPointerMove={handleMenuPointerMove}
             onPointerUp={handleMenuPointerUp}
