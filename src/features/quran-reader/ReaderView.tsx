@@ -269,7 +269,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
             <span className="mt-0.5 text-[9px] font-semibold">MENU</span>
           </button>
           {readerMenuOpen && (
-            <section id="reader-control-panel" aria-label="Reader controls" className="max-h-[min(82vh,760px)] w-[min(360px,calc(100vw-92px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl">
+            <section id="reader-control-panel" aria-label="Reader controls" className="fixed right-3 top-3 z-[59] max-h-[calc(100dvh-24px)] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-brand-200 dark:border-brand-800 bg-paper-light dark:bg-paper-dark p-4 shadow-2xl sm:right-5 sm:top-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">Reader Controls</h2>
