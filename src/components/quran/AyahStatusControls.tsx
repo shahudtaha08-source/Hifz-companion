@@ -96,7 +96,7 @@ export function AyahStatusControls({
         )}
         {feedback === "error" && (
           <p className="text-[11px] text-red-600 dark:text-red-400">
-            Couldn't save — please try again.
+            Couldn&apos;t save — please try again.
           </p>
         )}
       </div>

@@ -52,6 +52,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const isAudioActive = playStatus === "playing" || playStatus === "loading";
   const playbackSelectionActive = playStatus !== "idle" && playStatus !== "error";
   const playingAyah = currentAyahRef && surah && currentAyahRef.surahId === surah.id ? ayahs.find((a) => a.numberInSurah === currentAyahRef.numberInSurah) ?? null : null;
+  const playingAyahId = playingAyah?.id;
   // Keep the tools attached to the actual playback Ayah even while paused.
   // Otherwise the panel falls back to the originally clicked Ayah and Resume
   // appears to restart the lesson from that earlier position.
@@ -163,14 +164,18 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }, [fontScale, preferencesLoaded]);
 
   useEffect(() => {
-    if (!isAudioActive || !playingAyah) return;
-    const el = ayahElementsRef.current.get(playingAyah.id);
+    if (!isAudioActive || !playingAyahId) return;
+
+    const el = ayahElementsRef.current.get(playingAyahId);
     if (!el) return;
+
     const rect = el.getBoundingClientRect();
     const buffer = 96;
-    if (!(rect.top >= buffer && rect.bottom <= window.innerHeight - buffer)) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [playingAyah?.id, isAudioActive]);
 
+    if (!(rect.top >= buffer && rect.bottom <= window.innerHeight - buffer)) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [playingAyahId, isAudioActive]);
   function handleMenuPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();

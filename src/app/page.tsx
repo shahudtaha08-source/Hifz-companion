@@ -43,14 +43,14 @@ export default async function DashboardPage() {
         Assalamu Alaikum
       </h1>
       <p className="text-ink-light/70 dark:text-ink-dark/70 mt-1">
-        Your Hifz companion — continue memorizing, revise what you've learned, and untangle
+        Your Hifz companion — continue memorizing, revise what you&apos;ve learned, and untangle
         Mutashabihat before they trip you up in salah.
       </p>
 
       {!stats.seeded ? (
         <div className="mt-8 rounded-lg border border-gold-500/40 bg-gold-400/10 p-5 text-sm">
           <p className="font-medium text-ink-light dark:text-ink-dark">
-            Quran data hasn't been imported yet.
+            Quran data hasn&apos;t been imported yet.
           </p>
           <p className="mt-1 text-ink-light/70 dark:text-ink-dark/70">
             Run <code className="px-1 rounded bg-black/5 dark:bg-white/10">npm run setup</code>{" "}

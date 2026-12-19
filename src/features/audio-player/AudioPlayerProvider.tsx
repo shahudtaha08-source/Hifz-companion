@@ -84,6 +84,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const audio = new Audio(); audio.preload = "auto"; audioRef.current = audio;
+    const playbackToken = playTokenRef;
     const advanceToNextSource = () => {
       const nextIndex = candidateIndexRef.current + 1;
       const nextUrl = candidateUrlsRef.current[nextIndex];
@@ -127,7 +128,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       queueRef.current = null; setRepeatProgress(null);
     };
     audio.addEventListener("waiting", onWaiting); audio.addEventListener("stalled", onStalled); audio.addEventListener("canplay", onCanPlay); audio.addEventListener("playing", onPlaying); audio.addEventListener("pause", onPause); audio.addEventListener("ended", onEnded); audio.addEventListener("error", onError);
-    return () => { clearStallTimer(); playTokenRef.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("stalled", onStalled); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
+    return () => { clearStallTimer(); playbackToken.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("stalled", onStalled); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
   }, [computeProgress, loadAndPlaySegment, clearStallTimer]);
   useEffect(() => setReciterIdState(loadSavedReciterId()), []);
 

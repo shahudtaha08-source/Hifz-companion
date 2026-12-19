@@ -36,7 +36,7 @@ export default async function ComparePage({
   if (!source || !target) {
     return (
       <div className="max-w-reader mx-auto px-4 py-10 text-sm text-ink-light/60 dark:text-ink-dark/60">
-        One of these ayahs couldn't be found.
+        One of these ayahs couldn&apos;t be found.
       </div>
     );
   }

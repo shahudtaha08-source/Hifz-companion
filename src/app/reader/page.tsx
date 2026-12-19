@@ -17,7 +17,7 @@ export default async function ReaderIndexPage() {
     <div className="max-w-3xl mx-auto px-4 py-10">
       <h1 className="text-xl font-semibold text-brand-800 dark:text-brand-200 mb-1">Read</h1>
       <p className="text-sm text-ink-light/60 dark:text-ink-dark/60 mb-6">
-        Choose a Surah to begin. Juz, Hizb, and Page navigation are available once you're inside
+        Choose a Surah to begin. Juz, Hizb, and Page navigation are available once you&apos;re inside
         the reader.
       </p>
       <div className="grid sm:grid-cols-2 gap-2">

@@ -26,7 +26,7 @@ export default async function HifzPage() {
     <div className="max-w-reader mx-auto px-4 py-10">
       <h1 className="text-lg font-medium text-brand-800 dark:text-brand-200 mb-1">My Hifz</h1>
       <p className="text-sm text-ink-light/60 dark:text-ink-dark/60 mb-6">
-        Progress across the whole Quran, based on the status you've set for each ayah.
+        Progress across the whole Quran, based on the status you&apos;ve set for each ayah.
       </p>
 
       {!overall.hasAnyProgress && (

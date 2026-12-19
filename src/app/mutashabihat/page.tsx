@@ -51,7 +51,7 @@ export default async function MutashabihatPage({
           <Link href="/reader" className="text-brand-600 dark:text-brand-300 underline">
             Reader
           </Link>{" "}
-          and choose "Mutashabihat" to search the entire Quran for similar passages.
+          and choose &quot;Mutashabihat&quot; to search the entire Quran for similar passages.
         </p>
       </div>
     );
@@ -61,7 +61,7 @@ export default async function MutashabihatPage({
   if (!ayah) {
     return (
       <div className="max-w-reader mx-auto px-4 py-10 text-sm text-ink-light/60 dark:text-ink-dark/60">
-        That ayah couldn't be found.
+        That ayah couldn&apos;t be found.
       </div>
     );
   }
