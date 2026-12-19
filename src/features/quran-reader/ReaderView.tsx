@@ -34,13 +34,14 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
-  const [readerMenuOpen, setReaderMenuOpen] = useState(false);
+  const [readerMenuOpen, setReaderMenuOpen] = useState(true);
   const [readerMenuTab, setReaderMenuTab] = useState<"mushaf" | "ai">("mushaf");
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [verticalSwipeEnabled, setVerticalSwipeEnabled] = useState(true);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const menuDragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const suppressMenuClickRef = useRef(false);
+  const readerMenuContainerRef = useRef<HTMLDivElement>(null);
   const [showEnglish, setShowEnglish] = useState(false);
   const [showUrdu, setShowUrdu] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
@@ -58,6 +59,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   // appears to restart the lesson from that earlier position.
   const focusId = playbackSelectionActive && playingAyah ? playingAyah.id : selectedId;
   const focused = ayahs.find((a) => a.id === focusId) ?? null;
+  const selectedAyah = ayahs.find((a) => a.id === selectedId) ?? null;
   const ayahElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -176,6 +178,27 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [playingAyahId, isAudioActive]);
+    useEffect(() => {
+    if (!readerMenuOpen) return;
+
+    function handleOutsidePointerDown(event: PointerEvent) {
+      const container = readerMenuContainerRef.current;
+
+      if (
+        container &&
+        event.target instanceof Node &&
+        !container.contains(event.target)
+      ) {
+        setReaderMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown);
+    };
+  }, [readerMenuOpen]);
   function handleMenuPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -208,7 +231,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
   }
 
   function addBookmark(type: "page" | "ayah") {
-    const target = focused;
+    const target = type === "ayah" ? selectedAyah : focused;
     if (type === "ayah" && !target) {
       setBookmarkNotice("Select an Ayah first.");
       return;
@@ -255,8 +278,16 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
           </div>
 
         </div>
+<div
+  ref={readerMenuContainerRef}
+  className="fixed z-[60] flex items-center gap-2"
+  style={
+    menuPosition
+      ? { left: menuPosition.x, top: menuPosition.y }
+      : { right: 12, top: "50%", transform: "translateY(-50%)" }
+  }
+>
 
-        <div className="fixed z-[60] flex items-center gap-2" style={menuPosition ? { left: menuPosition.x, top: menuPosition.y } : { right: 12, top: "50%", transform: "translateY(-50%)" }}>
           <button
             type="button"
             style={{ touchAction: "none" }}
@@ -342,15 +373,77 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">Selected Ayah{focused ? ` · ${focused.surah.id}:${focused.numberInSurah}` : " · none selected"}</p>
-                  <button type="button" onClick={() => { addBookmark("ayah"); }} disabled={!focused} className="w-full rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-start text-xs disabled:opacity-40">☆ Bookmark selected Ayah</button>
-                  {bookmarkNotice && <p role="status" className="text-[10px] text-brand-700 dark:text-brand-300">{bookmarkNotice}</p>}
-                  <Link href="/bookmarks" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">View all bookmarks <span className="float-right">→</span></Link>
-                                    <button type="button" onClick={() => { setDrawerOpen(true); setReaderMenuOpen(false); }} disabled={!focused} className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40">Open selected Ayah tools <span className="float-right">→</span></button>
-                  {focused && <Link href={`/mutashabihat?ayahId=${focused.id}`} onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">✦ Mutashabihat <span className="float-right">→</span></Link>}
-                  <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🧠 Memorization tools <span className="float-right">→</span></Link>
-                  <Link href="/under-development" onClick={() => setReaderMenuOpen(false)} className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">🔄 Revision tools <span className="float-right">→</span></Link>
-                </div>
+  <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">
+    Selected Ayah
+    {selectedAyah
+      ? ` · ${selectedAyah.surah.id}:${selectedAyah.numberInSurah}`
+      : " · none selected"}
+  </p>
+
+  <button
+    type="button"
+    onClick={() => addBookmark("ayah")}
+    disabled={!selectedAyah}
+    className="w-full rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-start text-xs disabled:opacity-40"
+  >
+    ☆ Bookmark selected Ayah
+  </button>
+
+  {bookmarkNotice && (
+    <p
+      role="status"
+      className="text-[10px] text-brand-700 dark:text-brand-300"
+    >
+      {bookmarkNotice}
+    </p>
+  )}
+
+  <Link
+    href="/bookmarks"
+    onClick={() => setReaderMenuOpen(false)}
+    className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950"
+  >
+    View all bookmarks <span className="float-right">→</span>
+  </Link>
+
+  <button
+    type="button"
+    onClick={() => {
+      setDrawerOpen(true);
+      setReaderMenuOpen(false);
+    }}
+    disabled={!selectedAyah}
+    className="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950 px-3 py-3 text-start text-xs font-semibold disabled:opacity-40"
+  >
+    Open selected Ayah tools <span className="float-right">→</span>
+  </button>
+
+  {selectedAyah && (
+    <Link
+      href={`/mutashabihat?ayahId=${selectedAyah.id}`}
+      onClick={() => setReaderMenuOpen(false)}
+      className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950"
+    >
+      ✦ Mutashabihat <span className="float-right">→</span>
+    </Link>
+  )}
+
+  <Link
+    href="/under-development"
+    onClick={() => setReaderMenuOpen(false)}
+    className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950"
+  >
+    🧠 Memorization tools <span className="float-right">→</span>
+  </Link>
+
+  <Link
+    href="/under-development"
+    onClick={() => setReaderMenuOpen(false)}
+    className="block rounded-xl border border-brand-200 dark:border-brand-800 px-3 py-3 text-xs hover:bg-brand-50 dark:hover:bg-brand-950"
+  >
+    🔄 Revision tools <span className="float-right">→</span>
+  </Link>
+</div>
               )}
             </section>
           )}
