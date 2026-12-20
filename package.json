@@ -15,7 +15,7 @@
     "db:studio": "prisma studio",
     "import:quran": "tsx scripts/import-quran/index.ts",
     "build:mutashabihat-index": "tsx scripts/build-mutashabihat-index/index.ts",
-    "setup": "npm run db:push && npm run import:quran && npm run build:mutashabihat-index"
+    "setup": "npm run db:push && tsx scripts/setup-if-empty.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.19.1",
