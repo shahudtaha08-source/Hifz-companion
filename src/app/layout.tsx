@@ -4,16 +4,19 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { ServiceWorkerRegistration } from "@/components/layout/ServiceWorkerRegistration";
 
 export const metadata: Metadata = {
-  title: "Hifz Companion — Quran Memorization & Mutashabihat",
+  title: {
+    default: "Tilawa — Read, Listen, Reflect",
+    template: "%s · Tilawa",
+  },
   description:
-    "A Hifz memorization and revision companion with a Mutashabihat (similar-ayah) finder. A study aid — not a replacement for a qualified Quran teacher.",
-  applicationName: "Hifz Companion",
+    "A welcoming Quran experience for reading, listening, reflection and memorization.",
+  applicationName: "Tilawa",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Hifz Companion", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Tilawa", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2f6b4f",
+  themeColor: "#F7F3ED",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -24,19 +27,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           name="google-site-verification"
           content="W40nEh6eH9wUnLdOAEmTtojwGSJpStDkEkAzo7S2Ea0"
         />
+        <meta name="color-scheme" content="light dark" />
       </head>
       <body>
         <ServiceWorkerRegistration />
         <div className="min-h-screen flex flex-col">
           <AppHeader />
           <main className="flex-1">{children}</main>
-          <footer className="text-center text-xs text-ink-light/50 dark:text-ink-dark/50 py-6 px-4">
+          <footer className="mx-auto w-full max-w-6xl px-4 py-8 text-center text-xs text-ink-light/60 dark:text-ink-dark/60">
             <p>
-              This app is a memorization and revision aid. It does not replace a qualified Quran
-              teacher (Ustadh/Ustadha) for tajweed, ijazah, or verification of memorization.
+              Tilawa is a companion for Quran reading, listening and learning. For tajweed,
+              ijazah and verification of memorization, learn with a qualified Quran teacher.
             </p>
-            <p className="mt-2 font-medium text-ink-light/70 dark:text-ink-dark/70">
-              Developed with care by Taha Shahud
+            <p className="mt-2 font-medium text-rosewood dark:text-blush">
+              Made with care by Taha Shahud
             </p>
           </footer>
         </div>
