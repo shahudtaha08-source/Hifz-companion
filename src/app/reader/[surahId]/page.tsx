@@ -10,10 +10,11 @@ export default async function SurahReaderPage({
   params,
   searchParams,
 }: {
-  params: { surahId: string };
-  searchParams: { ayah?: string; juz?: string };
+  params: Promise<{ surahId: string }>;
+  searchParams: Promise<{ ayah?: string; juz?: string }>;
 }) {
-  const surahId = Number(params.surahId);
+  const [{ surahId: surahIdParam }, query] = await Promise.all([params, searchParams]);
+  const surahId = Number(surahIdParam);
   if (!Number.isInteger(surahId) || surahId < 1 || surahId > 114) {
     notFound();
   }
@@ -37,9 +38,9 @@ export default async function SurahReaderPage({
     translationsByAyahId[id] = { en: enTranslations[id] ?? null, ur: urTranslations[id] ?? null };
   }
 
-  const selectedAyah = ayahs.find((a) => String(a.numberInSurah) === searchParams.ayah);
+  const selectedAyah = ayahs.find((a) => String(a.numberInSurah) === query.ayah);
   const initialSelectedAyahId = selectedAyah?.id ?? null;
-  const requestedJuz = Number(searchParams.juz);
+  const requestedJuz = Number(query.juz);
   const initialJuzNumber =
     selectedAyah && Number.isInteger(requestedJuz) && requestedJuz >= 1 && requestedJuz <= 30 && selectedAyah.juz === requestedJuz
       ? requestedJuz

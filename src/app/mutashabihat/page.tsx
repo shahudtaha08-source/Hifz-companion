@@ -36,9 +36,9 @@ const CATEGORY_GROUP_LABEL: Record<MatchCategory, string> = {
 export default async function MutashabihatPage({
   searchParams,
 }: {
-  searchParams: { ayahId?: string };
+  searchParams: Promise<{ ayahId?: string }>;
 }) {
-  const ayahId = searchParams.ayahId;
+  const { ayahId } = await searchParams;
 
   if (!ayahId) {
     return (

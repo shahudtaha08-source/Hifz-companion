@@ -1,4 +1,4 @@
-const CACHE = "hifz-companion-v3";
+const CACHE = "tilawa-v1";
 const CORE_ROUTES = [
   "/", "/reader", "/daily", "/tasbih", "/mutashabihat", "/search", "/offline",
   ...Array.from({ length: 114 }, (_, index) => `/reader/${index + 1}`),

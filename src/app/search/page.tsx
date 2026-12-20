@@ -5,9 +5,10 @@ import { normalizeForSearch } from "@/utils/arabicNormalize";
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: Promise<{ q?: string }>;
 }) {
-  const q = searchParams.q ?? "";
+  const { q: rawQ } = await searchParams;
+  const q = rawQ ?? "";
   const results = q ? await searchAyahs(normalizeForSearch(q)) : [];
 
   return (

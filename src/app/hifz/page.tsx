@@ -6,15 +6,21 @@ import {
   getSurahProgress,
   getWeakAyahs,
 } from "@/services/hifzProgressService";
+import { getActiveRevisionSession, getStreakSummary } from "@/services/hifzWorkflowService";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+
+// Personal progress/session data must be read per request, not frozen at build time.
+export const dynamic = "force-dynamic";
 
 export default async function HifzPage() {
   const userId = await getCurrentUserId();
-  const [overall, juzProgress, surahProgress, weakAyahs] = await Promise.all([
+  const [overall, juzProgress, surahProgress, weakAyahs, streak, activeSession] = await Promise.all([
     getOverallProgress(userId),
     getJuzProgress(userId),
     getSurahProgress(userId),
     getWeakAyahs(userId, 20),
+    getStreakSummary(userId),
+    getActiveRevisionSession(userId),
   ]);
 
   // Only show Surahs/Juz the user has actually touched, so this page stays
@@ -59,6 +65,34 @@ export default async function HifzPage() {
           <Stat label="Needs Revision" value={overall.needsRevision} />
           <Stat label="Re-memorizing" value={overall.reMemorizing} />
         </div>
+      </section>
+
+      <section className="mt-6 rounded-lg border border-brand-100 dark:border-brand-900 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+          <p className="text-sm font-medium">Revision &amp; memorization</p>
+          <p className="text-xs text-ink-light/55 dark:text-ink-dark/55">
+            {streak.activeToday ? "Revised today" : streak.activeYesterday ? "Revised yesterday" : "No revision yet"}
+            {" · "}current streak {streak.currentStreak} · best {streak.longestStreak}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/hifz/revision" className="rounded-md bg-brand-600 px-3 py-2 text-xs text-white hover:bg-brand-700">
+            Revise ayahs
+          </Link>
+          <Link href="/hifz/memorize" className="rounded-md border border-brand-300 dark:border-brand-700 px-3 py-2 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">
+            Memorization workflow
+          </Link>
+          <Link href="/hifz/notes" className="rounded-md border border-brand-300 dark:border-brand-700 px-3 py-2 text-xs hover:bg-brand-50 dark:hover:bg-brand-950">
+            Ayah notes
+          </Link>
+        </div>
+        {activeSession && (
+          <p className="mt-3 text-xs text-ink-light/60 dark:text-ink-dark/60">
+            You have an unfinished revision session with {activeSession.entries.length}{" "}
+            {activeSession.entries.length === 1 ? "entry" : "entries"}. It will be treated as
+            interrupted until you resume or complete it.
+          </p>
+        )}
       </section>
 
       {touchedJuz.length > 0 && (

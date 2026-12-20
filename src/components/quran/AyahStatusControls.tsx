@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { setAyahStatus } from "@/features/hifz-tracking/actions";
 import type { HifzStatus } from "@/types/quran";
 
@@ -30,7 +30,18 @@ export function AyahStatusControls({
   const [status, setStatus] = useState<HifzStatus | "NOT_STARTED">(initialStatus);
   const [pendingValue, setPendingValue] = useState<HifzStatus | "NOT_STARTED" | null>(null);
   const [feedback, setFeedback] = useState<"success" | "error" | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = null;
+      }
+    };
+  }, []);
 
   function applyStatus(next: HifzStatus | "NOT_STARTED") {
     // Clicking the already-active status resets it (toggle behavior),
@@ -38,6 +49,11 @@ export function AyahStatusControls({
     // plus giving an easy undo without a separate confirmation step.
     const target = next === status ? "NOT_STARTED" : next;
 
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+    setConfirmReset(false);
     setPendingValue(target);
     setFeedback(null);
 
@@ -47,14 +63,17 @@ export function AyahStatusControls({
         setStatus(result.status);
         setFeedback("success");
         onStatusChange?.(ayahId, result.status);
+        if (feedbackTimerRef.current !== null) {
+          window.clearTimeout(feedbackTimerRef.current);
+        }
+        feedbackTimerRef.current = window.setTimeout(() => {
+          setFeedback((current) => (current === "success" ? null : current));
+          feedbackTimerRef.current = null;
+        }, 3000);
       } else {
         setFeedback("error");
       }
       setPendingValue(null);
-      // Success flashes briefly, then clears itself.
-      if (result.ok) {
-        setTimeout(() => setFeedback((f) => (f === "success" ? null : f)), 1500);
-      }
     });
   }
 
@@ -66,37 +85,66 @@ export function AyahStatusControls({
           const isThisPending = isPending && pendingValue === opt.value;
           return (
             <button
+              type="button"
               key={opt.value}
               onClick={() => applyStatus(opt.value)}
               disabled={isPending}
               aria-pressed={isActive}
-              className={`text-xs rounded-full px-3 py-1.5 border transition-colors disabled:opacity-60 ${
+              className={`min-h-11 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood disabled:opacity-60 ${
                 isActive
-                  ? "bg-brand-600 border-brand-600 text-white"
-                  : "border-brand-200 dark:border-brand-800 hover:border-brand-400"
+                  ? "border-rosewood bg-rosewood text-white shadow-sm"
+                  : "border-rosewood/15 bg-white/45 text-ink-light/80 hover:border-rosewood/35 hover:bg-champagne/35 dark:border-blush/15 dark:bg-white/[0.03] dark:text-ink-dark/80 dark:hover:bg-white/[0.07]"
               }`}
             >
               {isThisPending ? "Saving…" : opt.label}
             </button>
           );
         })}
-        {status !== "NOT_STARTED" && (
+        {status !== "NOT_STARTED" && !confirmReset && (
           <button
-            onClick={() => applyStatus("NOT_STARTED")}
+            type="button"
+            onClick={() => setConfirmReset(true)}
             disabled={isPending}
-            className="text-xs rounded-full px-3 py-1.5 border border-dashed border-ink-light/20 dark:border-ink-dark/20 text-ink-light/50 dark:text-ink-dark/50 hover:border-ink-light/40 disabled:opacity-60"
+            className="min-h-11 rounded-full border border-dashed border-rosewood/25 px-3 py-1.5 text-xs text-ink-light/55 transition-colors hover:border-rosewood/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood disabled:opacity-60 dark:border-blush/20 dark:text-ink-dark/55"
           >
-            {isPending && pendingValue === "NOT_STARTED" ? "Resetting…" : "Reset Status"}
+            Reset Status
           </button>
         )}
       </div>
-      <div className="h-4 mt-1">
+      {confirmReset && (
+        <div
+          role="group"
+          aria-label="Confirm status reset"
+          className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-rosewood/15 bg-champagne/25 p-2.5 dark:border-blush/15 dark:bg-white/[0.03]"
+        >
+          <p className="w-full text-[11px] text-ink-light/70 dark:text-ink-dark/70">
+            Reset this Ayah to not started?
+          </p>
+          <button
+            type="button"
+            onClick={() => applyStatus("NOT_STARTED")}
+            disabled={isPending}
+            className="min-h-11 rounded-full bg-rosewood px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#80574f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood disabled:opacity-60"
+          >
+            {isPending && pendingValue === "NOT_STARTED" ? "Resetting…" : "Confirm reset"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmReset(false)}
+            disabled={isPending}
+            className="min-h-11 rounded-full border border-rosewood/20 px-3 py-1.5 text-xs font-medium text-ink-light/70 transition hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood disabled:opacity-60 dark:border-blush/20 dark:text-ink-dark/70 dark:hover:bg-white/[0.06]"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+      <div className="mt-1 h-4" aria-live="polite">
         {feedback === "success" && (
-          <p className="text-[11px] text-brand-600 dark:text-brand-400">Saved.</p>
+          <p role="status" className="text-[11px] text-rosewood dark:text-blush">Saved.</p>
         )}
         {feedback === "error" && (
-          <p className="text-[11px] text-red-600 dark:text-red-400">
-            Couldn&apos;t save — please try again.
+          <p role="status" className="text-[11px] text-red-600 dark:text-red-400">
+            Couldn&apos;t save. Please try again.
           </p>
         )}
       </div>

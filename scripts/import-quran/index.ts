@@ -9,8 +9,9 @@
  *  - Arabic text (Uthmani script): `quran-json` npm package, which sources
  *    its text from The Noble Qur'an Encyclopedia (quranenc.com).
  *  - Surah names / revelation type: same package.
- *  - Juz / Hizb / Rub al-Hizb / Page / Sajdah metadata: `quran-meta` npm
- *    package (Hafs/Madani mushaf numbering), MIT licensed.
+ *  - Juz / Hizb / Rub al-Hizb / Page / Sajdah metadata: local snapshot in
+ *    `mushaf-metadata.json` (Hafs/Madani mushaf numbering, originally derived
+ *    from `quran-meta` 6.0.17; see `QURAN-META-NOTICE.txt`).
  *  - English translation (Saheeh International / Umm Muhammad) and Urdu
  *    translation (Abul A'la Maududi): also from `quran-json`
  *    (dist/quran_en.json, dist/quran_ur.json), sourced from tanzil.net,
@@ -34,11 +35,42 @@ import { PrismaClient } from "@prisma/client";
 import quranData from "quran-json/dist/quran.json";
 import quranEnData from "quran-json/dist/quran_en.json";
 import quranUrData from "quran-json/dist/quran_ur.json";
-import { createHafs } from "quran-meta";
+import mushafMetadata from "./mushaf-metadata.json";
 import { normalizeForSearch } from "../../src/utils/arabicNormalize";
 
 const db = new PrismaClient();
-const hafs = createHafs();
+
+// [globalAyahNumber, juz, hizb, rubAlHizb, page, isSajdah]
+type MushafMetadataRow = [number, number, number, number | null, number | null, number];
+const MUSHAF_METADATA = mushafMetadata as MushafMetadataRow[];
+if (MUSHAF_METADATA.length !== 6236) {
+  throw new Error(
+    `Refusing to import: expected 6236 mushaf metadata rows, got ${MUSHAF_METADATA.length}.`
+  );
+}
+for (const [index, row] of MUSHAF_METADATA.entries()) {
+  const [globalAyahNumber, juz, hizb, rubAlHizb, page, isSajdah] = row;
+  if (
+    globalAyahNumber !== index + 1 ||
+    !Number.isInteger(juz) ||
+    juz < 1 ||
+    juz > 30 ||
+    !Number.isInteger(hizb) ||
+    hizb < 1 ||
+    hizb > 60 ||
+    (rubAlHizb !== null &&
+      (!Number.isInteger(rubAlHizb) ||
+        rubAlHizb < 1 ||
+        rubAlHizb > 240 ||
+        hizb !== Math.ceil(rubAlHizb / 4))) ||
+    (page !== null && (!Number.isInteger(page) || page < 1 || page > 604)) ||
+    (isSajdah !== 0 && isSajdah !== 1)
+  ) {
+    throw new Error(
+      `Refusing to import invalid mushaf metadata at global ayah ${index + 1}.`
+    );
+  }
+}
 
 interface RawVerse {
   id: number; // ayah number within surah
@@ -172,7 +204,14 @@ async function main() {
     for (const verse of chapter.verses) {
       globalAyahNumber += 1;
 
-      const meta = hafs.getAyahMeta(globalAyahNumber as never);
+      const meta = MUSHAF_METADATA[globalAyahNumber - 1];
+      if (!meta || meta[0] !== globalAyahNumber) {
+        throw new Error(
+          `Missing mushaf metadata for ayah ${globalAyahNumber}. Refusing to import partial metadata.`
+        );
+      }
+      const [, juz, hizb, rubAlHizb, page, isSajdahValue] = meta;
+      const isSajdah = isSajdahValue === 1;
 
       const ayah = await db.ayah.upsert({
         where: { surahId_numberInSurah: { surahId: chapter.id, numberInSurah: verse.id } },
@@ -182,19 +221,20 @@ async function main() {
           globalAyahNumber,
           textUthmani: verse.text, // stored exactly as sourced — never altered
           textSearchNormalized: normalizeForSearch(verse.text),
-          juz: meta.juz,
-          hizb: meta.rubAlHizbId != null ? Math.floor(meta.rubAlHizbId / 4) + 1 : 1,
-          rubAlHizb: meta.rubAlHizbId ?? null,
-          page: meta.page ?? null,
-          isSajdah: meta.isSajdahAyah,
+          juz,
+          hizb,
+          rubAlHizb,
+          page,
+          isSajdah,
         },
         update: {
           textUthmani: verse.text,
           textSearchNormalized: normalizeForSearch(verse.text),
-          juz: meta.juz,
-          rubAlHizb: meta.rubAlHizbId ?? null,
-          page: meta.page ?? null,
-          isSajdah: meta.isSajdahAyah,
+          juz,
+          hizb,
+          rubAlHizb,
+          page,
+          isSajdah,
         },
       });
 

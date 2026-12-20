@@ -6,8 +6,13 @@ import { getTranslations } from "@/services/translationService";
 import { ReaderView } from "@/features/quran-reader/ReaderView";
 import type { AyahTranslations } from "@/components/quran/AyahToolsPanel";
 
-export default async function MushafPageReader({ params }: { params: { pageNumber: string } }) {
-  const pageNumber = Number(params.pageNumber);
+export default async function MushafPageReader({
+  params,
+}: {
+  params: Promise<{ pageNumber: string }>;
+}) {
+  const { pageNumber: pageNumberParam } = await params;
+  const pageNumber = Number(pageNumberParam);
   if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 604) notFound();
 
   const ayahs = await getAyahsByPage(pageNumber);

@@ -1,8 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 
-export default async function JuzStartPage({ params }: { params: { juz: string } }) {
-  const juz = Number(params.juz);
+export default async function JuzStartPage({
+  params,
+}: {
+  params: Promise<{ juz: string }>;
+}) {
+  const { juz: juzParam } = await params;
+  const juz = Number(juzParam);
   if (!Number.isInteger(juz) || juz < 1 || juz > 30) notFound();
 
   const firstAyah = await db.ayah.findFirst({

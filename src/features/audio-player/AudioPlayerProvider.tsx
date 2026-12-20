@@ -38,7 +38,11 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const [status, setStatus] = useState<PlaybackStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [repeatProgress, setRepeatProgress] = useState<RepeatProgress | null>(null);
-  reciterIdRef.current = reciterId; translationReciterIdRef.current = translationReciterId;
+
+  useEffect(() => {
+    reciterIdRef.current = reciterId;
+    translationReciterIdRef.current = translationReciterId;
+  }, [reciterId, translationReciterId]);
 
   const currentAyahRef = useMemo<AyahRef | null>(() => {
     if (!playingKey) return null;
@@ -130,7 +134,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     audio.addEventListener("waiting", onWaiting); audio.addEventListener("stalled", onStalled); audio.addEventListener("canplay", onCanPlay); audio.addEventListener("playing", onPlaying); audio.addEventListener("pause", onPause); audio.addEventListener("ended", onEnded); audio.addEventListener("error", onError);
     return () => { clearStallTimer(); playbackToken.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("stalled", onStalled); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
   }, [computeProgress, loadAndPlaySegment, clearStallTimer]);
-  useEffect(() => setReciterIdState(loadSavedReciterId()), []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore saved reciter after hydration
+    setReciterIdState(loadSavedReciterId());
+  }, []);
 
   const clearQueueAndStop = useCallback(() => {
     clearStallTimer();
@@ -140,8 +147,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     candidateUrlsRef.current = []; candidateIndexRef.current = 0;
     queueRef.current = null; setRepeatProgress(null);
   }, [clearStallTimer]);
-  const setReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind === "translation") return; setReciterIdState(id); saveReciterId(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
-  const setTranslationReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind !== "translation") return; setTranslationReciterIdState(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
+  const setReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind === "translation") return; reciterIdRef.current = id; setReciterIdState(id); saveReciterId(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
+  const setTranslationReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind !== "translation") return; translationReciterIdRef.current = id; setTranslationReciterIdState(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
 
   const startQueue = useCallback((items: PlaybackSegment[], mode: PlaybackMode, unitLength: number, repeatTotal: number) => {
     if (!items.length) return; const queue = { items, index: 0, mode, unitLength, repeatTotal }; queueRef.current = queue; setRepeatProgress(computeProgress(queue)); loadAndPlaySegment(items[0]!);

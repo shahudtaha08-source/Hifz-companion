@@ -11,12 +11,14 @@ export default function TasbihPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- restore device-saved counter after hydration */
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       if (Number.isInteger(saved.count) && saved.count >= 0) setCount(saved.count);
       if (TARGETS.includes(saved.target)) setTarget(saved.target);
     } catch {}
     setLoaded(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {

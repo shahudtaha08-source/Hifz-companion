@@ -34,6 +34,7 @@ export function ThemeCustomizer() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       const initial = saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved : DEFAULT_ACCENT;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore saved accent after hydration
       setAccent(initial);
       applyAccent(initial);
     } catch {
@@ -56,7 +57,7 @@ export function ThemeCustomizer() {
   }
 
   return (
-    <div className="inline-flex min-h-10 items-center gap-2 rounded-full border border-rosewood/20 px-3 text-xs text-ink-light/80 dark:border-blush/20 dark:text-ink-dark/80">
+    <div className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rosewood/20 px-3 text-xs text-ink-light/80 dark:border-blush/20 dark:text-ink-dark/80">
       <label htmlFor="tilawa-accent" className="font-medium">Accent</label>
       <input
         id="tilawa-accent"
@@ -64,9 +65,9 @@ export function ThemeCustomizer() {
         aria-label="Choose accent colour"
         value={accent}
         onChange={(event) => changeAccent(event.target.value)}
-        className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+        className="h-11 w-11 min-h-11 min-w-11 cursor-pointer rounded border-0 bg-transparent p-2"
       />
-      <button type="button" onClick={resetAccent} className="underline underline-offset-2 hover:text-rosewood dark:hover:text-blush">
+      <button type="button" onClick={resetAccent} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-1 underline underline-offset-2 hover:text-rosewood focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood dark:hover:text-blush">
         Reset
       </button>
     </div>

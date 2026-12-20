@@ -15,9 +15,9 @@ import type { PhraseSpan } from "@/types/quran";
 export default async function ComparePage({
   searchParams,
 }: {
-  searchParams: { sourceId?: string; targetId?: string };
+  searchParams: Promise<{ sourceId?: string; targetId?: string }>;
 }) {
-  const { sourceId, targetId } = searchParams;
+  const { sourceId, targetId } = await searchParams;
 
   if (!sourceId || !targetId) {
     return (
