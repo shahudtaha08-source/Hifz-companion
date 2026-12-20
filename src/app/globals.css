@@ -3,50 +3,107 @@
 @tailwind utilities;
 
 :root {
-  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-arabic: "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif;
-  --brand-50: 240 245 241;
-  --brand-100: 219 232 221;
-  --brand-200: 183 209 188;
-  --brand-300: 143 182 149;
-  --brand-400: 105 154 113;
-  --brand-500: 76 125 85;
-  --brand-600: 58 99 66;
-  --brand-700: 47 79 54;
-  --brand-800: 40 64 44;
-  --brand-900: 33 53 38;
-  --brand-950: 16 29 21;
+
+  /* Tilawa Warm Heritage palette — fixed default distribution: 50/25/10/10/5 */
+  --tilawa-porcelain: #F7F3ED;
+  --tilawa-champagne: #E9DCC7;
+  --tilawa-blush: #DDBBB5;
+  --tilawa-peach: #E7B69D;
+  --tilawa-rosewood: #986B62;
+
+  --paper-light: 247 243 237;
+  --surface-light: 233 220 199;
+  --ink-light: 55 43 40;
+  --paper-dark: 28 25 31;
+  --surface-dark: 43 38 46;
+  --ink-dark: 247 243 237;
+
+  --brand-50: 250 245 243;
+  --brand-100: 245 232 228;
+  --brand-200: 221 187 181;
+  --brand-300: 231 182 157;
+  --brand-400: 190 133 121;
+  --brand-500: 152 107 98;
+  --brand-600: 137 91 83;
+  --brand-700: 112 72 66;
+  --brand-800: 82 54 51;
+  --brand-900: 59 41 40;
+  --brand-950: 35 27 29;
+
+  color-scheme: light;
 }
 
 html {
   color-scheme: light;
   scroll-behavior: smooth;
+  background: var(--tilawa-porcelain);
 }
-html.dark { color-scheme: dark; }
+html.dark {
+  color-scheme: dark;
+  background: rgb(var(--paper-dark));
+}
 
 * { -webkit-tap-highlight-color: transparent; }
 
 body {
-  @apply bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark;
+  @apply text-ink-light dark:text-ink-dark;
+  background: rgb(var(--paper-light));
   font-family: var(--font-ui);
   min-width: 320px;
   overflow-x: hidden;
 }
+.dark body { background: rgb(var(--paper-dark)); }
 
 button, a, select, input { touch-action: manipulation; }
+button, [role="button"], input, select { min-height: 2.75rem; }
 
-.quran-reading-mode { @apply bg-paper-light dark:bg-paper-dark; }
-.quran-reading-mode .ayah-text { font-size: clamp(1.7rem, 4.5vw, 2.15rem); line-height: 3.1rem; }
+::selection { background: var(--tilawa-blush); color: #372b28; }
 
 .ayah-text {
   font-family: var(--font-arabic);
   direction: rtl;
   unicode-bidi: isolate;
   overflow-wrap: anywhere;
+  line-height: 2.2;
 }
 
-::selection { background-color: theme("colors.brand.200"); }
-.dark ::selection { background-color: theme("colors.brand.800"); }
+.quran-reading-mode { background: rgb(var(--paper-light)); }
+.dark .quran-reading-mode { background: rgb(var(--paper-dark)); }
+.quran-reading-mode .ayah-text { font-size: clamp(1.7rem, 4.5vw, 2.15rem); line-height: 3.1rem; }
+
+.tilawa-panel {
+  background: rgb(var(--surface-light) / 0.55);
+  border: 1px solid rgb(152 107 98 / 0.16);
+  box-shadow: 0 12px 36px rgb(75 52 48 / 0.06);
+}
+.dark .tilawa-panel {
+  background: rgb(var(--surface-dark) / 0.82);
+  border-color: rgb(221 187 181 / 0.14);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 0.18);
+}
+
+.tilawa-glass {
+  background: rgb(247 243 237 / 0.68);
+  border: 1px solid rgb(255 255 255 / 0.72);
+  box-shadow: 0 16px 40px rgb(75 52 48 / 0.10);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.dark .tilawa-glass {
+  background: rgb(43 38 46 / 0.72);
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 @media (max-width: 640px) {
   .ayah-text { font-size: 1.55rem; line-height: 2.75rem; }
