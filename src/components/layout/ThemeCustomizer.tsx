@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "hifz-accent-color";
-const DEFAULT_ACCENT = "#3a6342";
+const STORAGE_KEY = "tilawa-accent-color";
+const DEFAULT_ACCENT = "#986B62";
 const SHADE_STEPS: Array<[number, number, "white" | "black" | "accent"]> = [
   [50, 0.94, "white"], [100, 0.88, "white"], [200, 0.75, "white"],
   [300, 0.62, "white"], [400, 0.48, "white"], [500, 0.35, "white"],
@@ -33,12 +33,11 @@ export function ThemeCustomizer() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved && /^#[0-9a-fA-F]{6}$/.test(saved)) {
-        setAccent(saved);
-        applyAccent(saved);
-      }
+      const initial = saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved : DEFAULT_ACCENT;
+      setAccent(initial);
+      applyAccent(initial);
     } catch {
-      // Customization remains available for this session if storage is blocked.
+      applyAccent(DEFAULT_ACCENT);
     }
   }, []);
 
@@ -52,16 +51,24 @@ export function ThemeCustomizer() {
     }
   }
 
+  function resetAccent() {
+    changeAccent(DEFAULT_ACCENT);
+  }
+
   return (
-    <label className="inline-flex min-h-10 items-center gap-2 rounded-full border border-brand-200 dark:border-brand-800 px-3 text-xs text-ink-light/80 dark:text-ink-dark/80">
-      <span>Accent</span>
+    <div className="inline-flex min-h-10 items-center gap-2 rounded-full border border-rosewood/20 px-3 text-xs text-ink-light/80 dark:border-blush/20 dark:text-ink-dark/80">
+      <label htmlFor="tilawa-accent" className="font-medium">Accent</label>
       <input
+        id="tilawa-accent"
         type="color"
         aria-label="Choose accent colour"
         value={accent}
         onChange={(event) => changeAccent(event.target.value)}
         className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
       />
-    </label>
+      <button type="button" onClick={resetAccent} className="underline underline-offset-2 hover:text-rosewood dark:hover:text-blush">
+        Reset
+      </button>
+    </div>
   );
 }
