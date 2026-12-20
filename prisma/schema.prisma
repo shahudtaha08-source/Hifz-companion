@@ -25,7 +25,7 @@ generator client {
 
 datasource db {
   // SQLite for local development; point DATABASE_URL at Postgres in production.
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
