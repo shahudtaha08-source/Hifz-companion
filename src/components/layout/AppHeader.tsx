@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 import { ThemeCustomizer } from "@/components/layout/ThemeCustomizer";
 
 const NAV_LINKS = [
-  { href: "/", label: "Dashboard" },
-  { href: "/reader", label: "Reader" },
+  { href: "/", label: "Home" },
+  { href: "/reader", label: "Read Quran" },
   { href: "/bookmarks", label: "Bookmarks" },
   { href: "/hifz", label: "My Hifz" },
-  { href: "/mutashabihat", label: "Mutashabihat" },
+  { href: "/mutashabihat", label: "Similar Ayahs" },
   { href: "/search", label: "Search" },
   { href: "/daily", label: "Daily Ayah" },
   { href: "/tasbih", label: "Tasbih" },
@@ -30,7 +30,7 @@ export function AppHeader() {
 
   useEffect(() => {
     let savedTheme: string | null = null;
-    try { savedTheme = window.localStorage.getItem("hifz-theme"); } catch { /* use current document theme */ }
+    try { savedTheme = window.localStorage.getItem("hifz-theme"); } catch { /* keep current theme */ }
     const shouldUseDark = savedTheme ? savedTheme === "dark" : document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", shouldUseDark);
     setDark(shouldUseDark);
@@ -41,55 +41,62 @@ export function AppHeader() {
       const next = !current;
       document.documentElement.classList.toggle("dark", next);
       window.dispatchEvent(new CustomEvent("hifz-theme-change", { detail: { dark: next } }));
-      try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme applies for this session */ }
+      try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* session-only */ }
       return next;
     });
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-100/90 bg-paper-light/95 backdrop-blur dark:border-brand-900/90 dark:bg-paper-dark/95">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-        <Link href="/" className="min-w-0 font-ui font-semibold text-brand-700 dark:text-brand-200 whitespace-nowrap">
-          Hifz Companion
+    <header className="sticky top-0 z-40 border-b border-rosewood/15 bg-paper-light/90 backdrop-blur-xl dark:border-blush/10 dark:bg-paper-dark/90">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="Tilawa home">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rosewood text-lg font-semibold text-white shadow-tilawa">
+            ت
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-semibold tracking-tight text-rosewood dark:text-blush">Tilawa</span>
+            <span className="hidden text-[10px] uppercase tracking-[0.2em] text-ink-light/50 dark:text-ink-dark/50 sm:block">Read · Listen · Reflect</span>
+          </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-4 text-sm" aria-label="Primary navigation">
+        <nav className="hidden xl:flex items-center gap-5 text-sm" aria-label="Primary navigation">
           {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="whitespace-nowrap text-ink-light/80 hover:text-brand-700 dark:text-ink-dark/80 dark:hover:text-brand-300 transition-colors">
+            <Link key={link.href} href={link.href} className="whitespace-nowrap text-ink-light/75 transition-colors hover:text-rosewood dark:text-ink-dark/75 dark:hover:text-blush">
               {link.label}
             </Link>
           ))}
-          <ThemeButton dark={dark} onClick={toggleDark} />
-          <ThemeCustomizer />
         </nav>
 
-        <div className="flex lg:hidden items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <ThemeButton dark={dark} onClick={toggleDark} />
-          <ThemeCustomizer />
+          <div className="hidden sm:block"><ThemeCustomizer /></div>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
-            className="min-h-10 min-w-10 rounded-lg border border-brand-200 dark:border-brand-800 text-sm"
+            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-rosewood/20 text-lg text-rosewood transition hover:bg-champagne/50 dark:border-blush/20 dark:text-blush dark:hover:bg-white/5 xl:hidden"
           >
-            {menuOpen ? "✕" : "☰"}
+            {menuOpen ? "×" : "☰"}
           </button>
         </div>
       </div>
 
       {menuOpen && (
-        <nav className="lg:hidden border-t border-brand-100 dark:border-brand-900 px-4 py-3 grid grid-cols-2 sm:grid-cols-3 gap-2" aria-label="Mobile navigation">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              className="rounded-lg border border-brand-100 dark:border-brand-900 px-3 py-2.5 text-sm text-center hover:bg-brand-50 dark:hover:bg-brand-950"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="xl:hidden border-t border-rosewood/10 bg-paper-light/95 px-4 py-4 dark:border-blush/10 dark:bg-paper-dark/95" aria-label="Mobile navigation">
+          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2 sm:grid-cols-3">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-xl border border-rosewood/10 bg-white/50 px-3 py-2.5 text-sm text-ink-light transition hover:border-rosewood/30 hover:bg-champagne/40 dark:border-white/10 dark:bg-white/5 dark:text-ink-dark"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <div className="col-span-2 flex items-center px-1 sm:col-span-3"><ThemeCustomizer /></div>
+          </div>
         </nav>
       )}
     </header>
@@ -98,7 +105,11 @@ export function AppHeader() {
 
 function ThemeButton({ dark, onClick }: { dark: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} aria-label="Toggle dark mode" className="min-h-10 rounded-full border border-brand-200 dark:border-brand-800 px-3 text-xs text-ink-light/70 dark:text-ink-dark/70 hover:border-brand-400">
+    <button
+      onClick={onClick}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      className="min-h-11 rounded-full border border-rosewood/20 px-3 text-xs font-medium text-rosewood transition hover:bg-champagne/50 dark:border-blush/20 dark:text-blush dark:hover:bg-white/5"
+    >
       {dark ? "☀ Light" : "◐ Dark"}
     </button>
   );
