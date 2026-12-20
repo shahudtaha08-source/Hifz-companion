@@ -1,7 +1,5 @@
 import type { Config } from "tailwindcss";
 
-// Design intent: peaceful, minimal, Islamic-but-restrained, high legibility for
-// Arabic text. Colors are deliberately muted (no bright/gamified palette).
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   darkMode: "class",
@@ -9,12 +7,12 @@ const config: Config = {
     extend: {
       colors: {
         paper: {
-          light: "#FBF8F2",
-          dark: "#0F1512",
+          light: "rgb(var(--paper-light) / <alpha-value>)",
+          dark: "rgb(var(--paper-dark) / <alpha-value>)",
         },
         ink: {
-          light: "#1C2521",
-          dark: "#E7E4DA",
+          light: "#372B28",
+          dark: "rgb(var(--ink-dark) / <alpha-value>)",
         },
         brand: {
           50: "rgb(var(--brand-50) / <alpha-value>)",
@@ -29,6 +27,12 @@ const config: Config = {
           900: "rgb(var(--brand-900) / <alpha-value>)",
           950: "rgb(var(--brand-950) / <alpha-value>)",
         },
+        champagne: "#E9DCC7",
+        blush: "#DDBBB5",
+        peach: "#E7B69D",
+        rosewood: "#986B62",
+        lavender: "#927CCB",
+        cyan: "#279BB0",
         gold: {
           400: "#c9a24b",
           500: "#b48c34",
@@ -39,8 +43,10 @@ const config: Config = {
         arabic: ["var(--font-arabic)", "Traditional Arabic", "serif"],
         ui: ["var(--font-ui)", "system-ui", "sans-serif"],
       },
-      maxWidth: {
-        reader: "48rem",
+      maxWidth: { reader: "48rem" },
+      boxShadow: {
+        "tilawa": "0 12px 36px rgb(75 52 48 / 0.08)",
+        "tilawa-float": "0 18px 48px rgb(75 52 48 / 0.14)",
       },
     },
   },
