@@ -48,7 +48,9 @@ export function AppHeader() {
     apply(initial);
 
     const onSystemChange = () => {
-      if (initial === "system") apply("system");
+      let currentMode: string | null = null;
+      try { currentMode = window.localStorage.getItem(THEME_KEY); } catch { currentMode = "system"; }
+      if (!currentMode || currentMode === "system") apply("system");
     };
     media.addEventListener("change", onSystemChange);
     return () => media.removeEventListener("change", onSystemChange);
