@@ -33,6 +33,12 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Prepare isolated CI database
+        run: npx prisma db push --skip-generate
+
+      - name: Import Quran reference data into isolated CI database
+        run: npm run import:quran
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
