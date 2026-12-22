@@ -30,6 +30,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const playTokenRef = useRef(0);
   const candidateUrlsRef = useRef<string[]>([]);
   const candidateIndexRef = useRef(0);
+  const sourceRetryRef = useRef(0);
+  const expectedAudioUrlRef = useRef<string | null>(null);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reciterId, setReciterIdState] = useState(DEFAULT_RECITER_ID);
   const [translationReciterId, setTranslationReciterIdState] = useState(DEFAULT_URDU_TRANSLATION_RECITER_ID);
@@ -72,6 +74,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     }
     candidateUrlsRef.current = urls;
     candidateIndexRef.current = 0;
+    sourceRetryRef.current = 0;
+    expectedAudioUrlRef.current = urls[0]!;
     audio.pause(); audio.src = urls[0]!; audio.currentTime = 0; audio.load();
     setPlayingKey(ayahKey(segment.surahId, segment.numberInSurah)); setCurrentSegmentKind(segment.kind);
     setStatus("loading"); setErrorMessage(null);
@@ -90,19 +94,29 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const nextUrl = candidateUrlsRef.current[nextIndex];
       if (!nextUrl) return false;
       candidateIndexRef.current = nextIndex;
+      sourceRetryRef.current = 0;
+      expectedAudioUrlRef.current = nextUrl;
       audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
       setStatus("loading"); setErrorMessage(null);
-      audio.play().catch(() => setStatus("loading"));
+      audio.play().catch(() => { if (audio.src === expectedAudioUrlRef.current) setStatus("error"); });
+      return true;
+    };
+    const retryCurrentSource = () => {
+      if (sourceRetryRef.current >= 2 || !expectedAudioUrlRef.current) return false;
+      sourceRetryRef.current += 1;
+      const url = expectedAudioUrlRef.current;
+      audio.pause(); audio.src = url; audio.currentTime = 0; audio.load();
+      setStatus("loading"); setErrorMessage(null);
+      audio.play().catch(() => { if (audio.src === expectedAudioUrlRef.current) setStatus("error"); });
       return true;
     };
     const scheduleStallRecovery = () => {
       if (stallTimerRef.current) return;
       stallTimerRef.current = setTimeout(() => {
         stallTimerRef.current = null;
-        if (advanceToNextSource()) return;
+        if (advanceToNextSource() || retryCurrentSource()) return;
         setStatus("error");
-        setErrorMessage("Audio stream stalled. Check your connection or select another reciter.");
-        queueRef.current = null; setRepeatProgress(null);
+        setErrorMessage("Audio is still unavailable. Retry playback or check your connection; your selected queue has been kept.");
       }, 7000);
     };
     const onWaiting = () => { setStatus("loading"); scheduleStallRecovery(); };
@@ -111,6 +125,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
     const onPause = () => { clearStallTimer(); if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused")); };
     const onEnded = () => {
+      if (!audio.ended || audio.src !== expectedAudioUrlRef.current) return;
       clearStallTimer();
       const queue = queueRef.current;
       if (queue && queue.index < queue.items.length - 1) {
@@ -121,11 +136,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       queueRef.current = null; setRepeatProgress(null); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle");
     };
     const onError = () => {
+      if (audio.src !== expectedAudioUrlRef.current) return;
       clearStallTimer();
-      if (advanceToNextSource()) return;
-      setStatus("error"); setErrorMessage("This audio couldn't be loaded from any available source. Please try again.");
-      candidateUrlsRef.current = []; candidateIndexRef.current = 0;
-      queueRef.current = null; setRepeatProgress(null);
+      if (advanceToNextSource() || retryCurrentSource()) return;
+      setStatus("error"); setErrorMessage("This ayah could not be loaded after retries. Your playback queue is preserved; press Resume to retry.");
     };
     audio.addEventListener("waiting", onWaiting); audio.addEventListener("stalled", onStalled); audio.addEventListener("canplay", onCanPlay); audio.addEventListener("playing", onPlaying); audio.addEventListener("pause", onPause); audio.addEventListener("ended", onEnded); audio.addEventListener("error", onError);
     return () => { clearStallTimer(); playbackToken.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("stalled", onStalled); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
@@ -137,7 +151,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     playTokenRef.current++;
     const audio = audioRef.current;
     if (audio) { audio.pause(); audio.currentTime = 0; }
-    candidateUrlsRef.current = []; candidateIndexRef.current = 0;
+    candidateUrlsRef.current = []; candidateIndexRef.current = 0; sourceRetryRef.current = 0; expectedAudioUrlRef.current = null;
     queueRef.current = null; setRepeatProgress(null);
   }, [clearStallTimer]);
   const setReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind === "translation") return; setReciterIdState(id); saveReciterId(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
@@ -168,7 +182,23 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     startQueue(items, "arabic-urdu", unit.length * 2, total);
   }, [startQueue]);
   const pause = useCallback(() => audioRef.current?.pause(), []);
-  const resume = useCallback(() => { const audio = audioRef.current; if (!audio || status !== "paused") return; const token = ++playTokenRef.current; audio.play().catch(() => { if (playTokenRef.current === token) setStatus("error"); }); }, [status]);
+  const resume = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (status === "error" && queueRef.current) {
+      const queue = queueRef.current;
+      loadAndPlaySegment(queue.items[queue.index]!);
+      return;
+    }
+    if (status !== "paused") return;
+    const token = ++playTokenRef.current;
+    audio.play().catch(() => {
+      if (playTokenRef.current === token) {
+        setStatus("error");
+        setErrorMessage("Playback could not resume. Press Resume to retry.");
+      }
+    });
+  }, [status, loadAndPlaySegment]);
   const stop = useCallback(() => { clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); setErrorMessage(null); }, [clearQueueAndStop]);
   const repeatCurrent = useCallback(() => { const audio = audioRef.current; if (!audio || !playingKey) return; audio.currentTime = 0; audio.play().catch(() => setStatus("error")); }, [playingKey]);
   const isCurrent = useCallback((surahId: number, numberInSurah: number) => playingKey === ayahKey(surahId, numberInSurah), [playingKey]);
