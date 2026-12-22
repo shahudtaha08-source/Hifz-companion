@@ -1,6 +1,8 @@
 name: Validate application
 
 on:
+  push:
+    branches: [fix/continuous-quran-audio-playback]
   pull_request:
     branches: [main]
   workflow_dispatch:
