@@ -80,9 +80,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     setPlayingKey(ayahKey(segment.surahId, segment.numberInSurah)); setCurrentSegmentKind(segment.kind);
     setStatus("loading"); setErrorMessage(null);
     audio.play().catch(() => {
-      // The audio error event handles source fallback. Keep this catch quiet so
-      // a failed primary mirror does not mask a working backup source.
-      if (playTokenRef.current === myToken) setStatus("loading");
+      if (playTokenRef.current !== myToken) return;
+      setStatus("error");
+      setErrorMessage("The browser could not start this audio. Press Retry playback to try again.");
     });
   }, [clearStallTimer]);
 
