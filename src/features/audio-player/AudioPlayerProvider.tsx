@@ -15,7 +15,7 @@ interface AudioPlayerContextValue {
   play: (surahId: number, numberInSurah: number) => void;
   playAyahRepeated: (ayah: AyahRef, repeatCount: number) => void;
   playFromRepeated: (surahAyahs: AyahRef[], startIndex: number, repeatCount: number) => void;
-  playSurahRepeated: (surahAyahs: AyahRef[], repeatCount: number) => void;
+  playSurahRepeated: (surahAyahs: AyahRef[], repeatCount: number) => void;\n  playSequence: (ayahs: AyahRef[], repeatCount: number, mode: PlaybackMode) => void;
   playArabicThenUrdu: (surahAyahs: AyahRef[], startIndex: number, repeatCount: number) => void;
   pause: () => void; resume: () => void; stop: () => void; repeatCurrent: () => void;
   isCurrent: (surahId: number, numberInSurah: number) => boolean; repeatProgress: RepeatProgress | null;
@@ -158,7 +158,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   }, [startQueue]);
   const playAyahRepeated = useCallback((ayah: AyahRef, count: number) => repeatedSegments([ayah], count, "single"), [repeatedSegments]);
   const playFromRepeated = useCallback((ayahs: AyahRef[], index: number, count: number) => repeatedSegments(ayahs.slice(Math.max(0, index)), count, "from-here"), [repeatedSegments]);
-  const playSurahRepeated = useCallback((ayahs: AyahRef[], count: number) => repeatedSegments(ayahs, count, "surah"), [repeatedSegments]);
+  const playSurahRepeated = useCallback((ayahs: AyahRef[], count: number) => repeatedSegments(ayahs, count, "surah"), [repeatedSegments]);\n  const playSequence = useCallback((ayahs: AyahRef[], count: number, mode: PlaybackMode) => repeatedSegments(ayahs, count, mode), [repeatedSegments]);
   const playArabicThenUrdu = useCallback((ayahs: AyahRef[], startIndex: number, repeatCount: number) => {
     const unit = ayahs.slice(Math.max(0, startIndex)); if (!unit.length) return;
     const translationReciter = getReciterById(translationReciterIdRef.current);
@@ -172,7 +172,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const stop = useCallback(() => { clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); setErrorMessage(null); }, [clearQueueAndStop]);
   const repeatCurrent = useCallback(() => { const audio = audioRef.current; if (!audio || !playingKey) return; audio.currentTime = 0; audio.play().catch(() => setStatus("error")); }, [playingKey]);
   const isCurrent = useCallback((surahId: number, numberInSurah: number) => playingKey === ayahKey(surahId, numberInSurah), [playingKey]);
-  const value = useMemo<AudioPlayerContextValue>(() => ({ reciterId, translationReciterId, reciters: RECITERS, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress }), [reciterId, translationReciterId, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress]);
+  const value = useMemo<AudioPlayerContextValue>(() => ({ reciterId, translationReciterId, reciters: RECITERS, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playSequence, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress }), [reciterId, translationReciterId, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playSequence, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress]);
   return <AudioPlayerContext.Provider value={value}>{children}</AudioPlayerContext.Provider>;
 }
 export function useAudioPlayer(): AudioPlayerContextValue { const ctx = useContext(AudioPlayerContext); if (!ctx) throw new Error("useAudioPlayer must be used within an AudioPlayerProvider"); return ctx; }
