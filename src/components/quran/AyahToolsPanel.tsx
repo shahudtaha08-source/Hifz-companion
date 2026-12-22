@@ -23,7 +23,10 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, allAy
   const reciterUnavailable = selectedReciter?.provider === "unavailable";
   const current = isCurrent(ayah.surah.id, ayah.numberInSurah);
   const currentPlayStatus = current ? playStatus : "idle";
-  const ayahIndex = surahAyahs.findIndex((a) => a.id === ayah.id);\n  const globalAyahIndex = allAyahRefs.findIndex((a) => a.surahId === ayah.surahId && a.numberInSurah === ayah.numberInSurah);\n  const fromSelectedToQuranEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];\n  const fromSelectedToJuzEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).filter((a) => a.juz === ayah.juz).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
+  const ayahIndex = surahAyahs.findIndex((a) => a.id === ayah.id);
+  const globalAyahIndex = allAyahRefs.findIndex((a) => a.surahId === ayah.surahId && a.numberInSurah === ayah.numberInSurah);
+  const fromSelectedToQuranEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
+  const fromSelectedToJuzEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).filter((a) => a.juz === ayah.juz).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
   const toRef = (a: AyahWithSurah) => ({ surahId: a.surah.id, numberInSurah: a.numberInSurah });
   const playAyah = () => repeatCount > 1 ? playAyahRepeated(toRef(ayah), repeatCount) : play(ayah.surah.id, ayah.numberInSurah);
   const handleStatusChange = (ayahId: string, nextStatus: HifzStatus | "NOT_STARTED") => {
