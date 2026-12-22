@@ -18,6 +18,8 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, allAy
 }) {
   const { reciterId, translationReciterId, reciters, play, pause, resume, stop, repeatCurrent, playAyahRepeated, playFromRepeated, playSurahRepeated, playSequence, playArabicThenUrdu, isCurrent, status: playStatus, errorMessage, repeatProgress, currentSegmentKind } = useAudioPlayer();
   const [repeatCount, setRepeatCount] = useState(1);
+  const [customEndRef, setCustomEndRef] = useState("");
+  const [customRangeError, setCustomRangeError] = useState<string | null>(null);
   const selectedReciter = reciters.find((r) => r.id === reciterId);
   const selectedTranslationReciter = reciters.find((r) => r.id === translationReciterId);
   const reciterUnavailable = selectedReciter?.provider === "unavailable";
@@ -29,6 +31,15 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, allAy
   const fromSelectedToQuranEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
   const fromSelectedToJuzEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).filter((a) => a.juz === ayah.juz).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
   const toRef = (a: AyahWithSurah) => ({ surahId: a.surah.id, numberInSurah: a.numberInSurah });
+  const playCustomRange = () => {
+    const match = /^(\d{1,3}):(\d{1,3})$/.exec(customEndRef.trim());
+    if (!match || globalAyahIndex < 0) { setCustomRangeError("Enter an ending reference as Surah:Ayah, for example 2:25."); return; }
+    const endIndex = allAyahRefs.findIndex((a) => a.surahId === Number(match[1]) && a.numberInSurah === Number(match[2]));
+    if (endIndex < 0) { setCustomRangeError("That Surah:Ayah reference does not exist."); return; }
+    if (endIndex < globalAyahIndex) { setCustomRangeError("The ending ayah must be at or after the selected ayah."); return; }
+    setCustomRangeError(null);
+    playSequence(allAyahRefs.slice(globalAyahIndex, endIndex + 1).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })), repeatCount, "from-here");
+  };
   const playAyah = () => repeatCount > 1 ? playAyahRepeated(toRef(ayah), repeatCount) : play(ayah.surah.id, ayah.numberInSurah);
   const handleStatusChange = (ayahId: string, nextStatus: HifzStatus | "NOT_STARTED") => {
     onStatusChange(ayahId, nextStatus);
@@ -50,7 +61,14 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, allAy
           {!reciterUnavailable && <><div className="flex flex-wrap gap-1.5">
             {currentPlayStatus === "playing" || currentPlayStatus === "loading" ? <ToolButton afterClick={onActionComplete} onClick={pause} disabled={currentPlayStatus === "loading"}>{currentPlayStatus === "loading" ? "Loading…" : "⏸ Pause"}</ToolButton> : (currentPlayStatus === "paused" || currentPlayStatus === "error") ? <ToolButton afterClick={onActionComplete} onClick={resume}>▶ {currentPlayStatus === "error" ? "Retry playback" : "Resume"}</ToolButton> : <ToolButton afterClick={onActionComplete} onClick={playAyah}>{repeatCount > 1 ? `▶ Play Ayah ×${repeatCount}` : "▶ Play Ayah"}</ToolButton>}
             {current && currentPlayStatus !== "idle" && <ToolButton afterClick={onActionComplete} onClick={stop} muted>⏹ Stop</ToolButton>}<ToolButton afterClick={onActionComplete} onClick={repeatCurrent} disabled={!current}>↻ Restart</ToolButton>
-          </div><div className="flex flex-wrap gap-1.5"><ToolButton afterClick={onActionComplete} onClick={() => globalAyahIndex >= 0 && playFromRepeated(allAyahRefs.map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })), globalAyahIndex, repeatCount)} disabled={globalAyahIndex < 0}>▶ From here{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToSurahEnd.length > 0 && playSurahRepeated(fromSelectedToSurahEnd, repeatCount)} disabled={!fromSelectedToSurahEnd.length}>▶ To Surah end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToJuzEnd.length > 0 && playSequence(fromSelectedToJuzEnd, repeatCount, "juz")} disabled={!fromSelectedToJuzEnd.length}>▶ To Juz end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToQuranEnd.length > 0 && playSequence(fromSelectedToQuranEnd, repeatCount, "quran")} disabled={!fromSelectedToQuranEnd.length}>▶ To Quran end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton></div></>}
+          </div><div className="flex flex-wrap gap-1.5"><ToolButton afterClick={onActionComplete} onClick={() => globalAyahIndex >= 0 && playFromRepeated(allAyahRefs.map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })), globalAyahIndex, repeatCount)} disabled={globalAyahIndex < 0}>▶ From here{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToSurahEnd.length > 0 && playSurahRepeated(fromSelectedToSurahEnd, repeatCount)} disabled={!fromSelectedToSurahEnd.length}>▶ To Surah end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToJuzEnd.length > 0 && playSequence(fromSelectedToJuzEnd, repeatCount, "juz")} disabled={!fromSelectedToJuzEnd.length}>▶ To Juz end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToQuranEnd.length > 0 && playSequence(fromSelectedToQuranEnd, repeatCount, "quran")} disabled={!fromSelectedToQuranEnd.length}>▶ To Quran end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label htmlFor="audio-custom-end" className="text-xs text-ink-light/60 dark:text-ink-dark/60">Custom end (Surah:Ayah)</label>
+            <input id="audio-custom-end" value={customEndRef} onChange={(event) => { setCustomEndRef(event.target.value); setCustomRangeError(null); }} placeholder="2:25" inputMode="numeric" className="w-24 rounded border border-brand-200 bg-transparent px-2 py-1 text-sm dark:border-brand-800" />
+            <ToolButton afterClick={onActionComplete} onClick={playCustomRange} disabled={globalAyahIndex < 0}>▶ Play range</ToolButton>
+          </div>
+          {customRangeError && <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{customRangeError}</p>}
+        </>}
         </div>
         {current && repeatProgress && <p className="text-[11px] text-brand-600 dark:text-brand-300 mt-2">{repeatProgress.mode === "single" ? `Playing ${repeatProgress.current} / ${repeatProgress.total}` : `Round ${repeatProgress.current} / ${repeatProgress.total}`}</p>}
         {current && currentPlayStatus === "error" && errorMessage && <p className="text-[11px] text-red-600 dark:text-red-400 mt-1.5">{errorMessage}</p>}
