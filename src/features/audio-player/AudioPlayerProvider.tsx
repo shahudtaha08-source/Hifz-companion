@@ -15,7 +15,8 @@ interface AudioPlayerContextValue {
   play: (surahId: number, numberInSurah: number) => void;
   playAyahRepeated: (ayah: AyahRef, repeatCount: number) => void;
   playFromRepeated: (surahAyahs: AyahRef[], startIndex: number, repeatCount: number) => void;
-  playSurahRepeated: (surahAyahs: AyahRef[], repeatCount: number) => void;\n  playSequence: (ayahs: AyahRef[], repeatCount: number, mode: PlaybackMode) => void;
+  playSurahRepeated: (surahAyahs: AyahRef[], repeatCount: number) => void;
+  playSequence: (ayahs: AyahRef[], repeatCount: number, mode: PlaybackMode) => void;
   playArabicThenUrdu: (surahAyahs: AyahRef[], startIndex: number, repeatCount: number) => void;
   pause: () => void; resume: () => void; stop: () => void; repeatCurrent: () => void;
   isCurrent: (surahId: number, numberInSurah: number) => boolean; repeatProgress: RepeatProgress | null;
@@ -31,7 +32,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const candidateUrlsRef = useRef<string[]>([]);
   const candidateIndexRef = useRef(0);
   const sourceRetryRef = useRef(0);
-  const expectedAudioUrlRef = useRef<string | null>(null);\n  const userPauseRequestedRef = useRef(false);
+  const expectedAudioUrlRef = useRef<string | null>(null);
+  const userPauseRequestedRef = useRef(false);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reciterId, setReciterIdState] = useState(DEFAULT_RECITER_ID);
   const [translationReciterId, setTranslationReciterIdState] = useState(DEFAULT_URDU_TRANSLATION_RECITER_ID);
@@ -123,7 +125,12 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onStalled = () => { setStatus("loading"); scheduleStallRecovery(); };
     const onCanPlay = () => { clearStallTimer(); setStatus((s) => (s === "loading" ? "playing" : s)); };
     const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
-    const onPause = () => {\n      clearStallTimer();\n      if (!userPauseRequestedRef.current) return;\n      userPauseRequestedRef.current = false;\n      if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused"));\n    };
+    const onPause = () => {
+      clearStallTimer();
+      if (!userPauseRequestedRef.current) return;
+      userPauseRequestedRef.current = false;
+      if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused"));
+    };
     const onEnded = () => {
       if (!audio.ended || audio.src !== expectedAudioUrlRef.current) return;
       clearStallTimer();
@@ -172,7 +179,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   }, [startQueue]);
   const playAyahRepeated = useCallback((ayah: AyahRef, count: number) => repeatedSegments([ayah], count, "single"), [repeatedSegments]);
   const playFromRepeated = useCallback((ayahs: AyahRef[], index: number, count: number) => repeatedSegments(ayahs.slice(Math.max(0, index)), count, "from-here"), [repeatedSegments]);
-  const playSurahRepeated = useCallback((ayahs: AyahRef[], count: number) => repeatedSegments(ayahs, count, "surah"), [repeatedSegments]);\n  const playSequence = useCallback((ayahs: AyahRef[], count: number, mode: PlaybackMode) => repeatedSegments(ayahs, count, mode), [repeatedSegments]);
+  const playSurahRepeated = useCallback((ayahs: AyahRef[], count: number) => repeatedSegments(ayahs, count, "surah"), [repeatedSegments]);
+  const playSequence = useCallback((ayahs: AyahRef[], count: number, mode: PlaybackMode) => repeatedSegments(ayahs, count, mode), [repeatedSegments]);
   const playArabicThenUrdu = useCallback((ayahs: AyahRef[], startIndex: number, repeatCount: number) => {
     const unit = ayahs.slice(Math.max(0, startIndex)); if (!unit.length) return;
     const translationReciter = getReciterById(translationReciterIdRef.current);
