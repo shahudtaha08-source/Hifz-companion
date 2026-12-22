@@ -14,16 +14,16 @@ export interface AyahTranslations { en: string | null; ur: string | null; }
 export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, translations, onClose, onActionComplete }: {
   ayah: AyahWithSurah; status: HifzStatus | "NOT_STARTED";
   onStatusChange: (ayahId: string, status: HifzStatus | "NOT_STARTED") => void;
-  surahAyahs: AyahWithSurah[]; translations: AyahTranslations; onClose?: () => void; onActionComplete?: () => void;
+  surahAyahs: AyahWithSurah[]; allAyahRefs: Array<{ surahId: number; numberInSurah: number; juz: number }>; translations: AyahTranslations; onClose?: () => void; onActionComplete?: () => void;
 }) {
-  const { reciterId, translationReciterId, reciters, play, pause, resume, stop, repeatCurrent, playAyahRepeated, playFromRepeated, playSurahRepeated, playArabicThenUrdu, isCurrent, status: playStatus, errorMessage, repeatProgress, currentSegmentKind } = useAudioPlayer();
+  const { reciterId, translationReciterId, reciters, play, pause, resume, stop, repeatCurrent, playAyahRepeated, playFromRepeated, playSurahRepeated, playSequence, playArabicThenUrdu, isCurrent, status: playStatus, errorMessage, repeatProgress, currentSegmentKind } = useAudioPlayer();
   const [repeatCount, setRepeatCount] = useState(1);
   const selectedReciter = reciters.find((r) => r.id === reciterId);
   const selectedTranslationReciter = reciters.find((r) => r.id === translationReciterId);
   const reciterUnavailable = selectedReciter?.provider === "unavailable";
   const current = isCurrent(ayah.surah.id, ayah.numberInSurah);
   const currentPlayStatus = current ? playStatus : "idle";
-  const ayahIndex = surahAyahs.findIndex((a) => a.id === ayah.id);
+  const ayahIndex = surahAyahs.findIndex((a) => a.id === ayah.id);\n  const globalAyahIndex = allAyahRefs.findIndex((a) => a.surahId === ayah.surahId && a.numberInSurah === ayah.numberInSurah);\n  const fromSelectedToQuranEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];\n  const fromSelectedToJuzEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).filter((a) => a.juz === ayah.juz).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
   const toRef = (a: AyahWithSurah) => ({ surahId: a.surah.id, numberInSurah: a.numberInSurah });
   const playAyah = () => repeatCount > 1 ? playAyahRepeated(toRef(ayah), repeatCount) : play(ayah.surah.id, ayah.numberInSurah);
   const handleStatusChange = (ayahId: string, nextStatus: HifzStatus | "NOT_STARTED") => {
@@ -46,7 +46,7 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, trans
           {!reciterUnavailable && <><div className="flex flex-wrap gap-1.5">
             {currentPlayStatus === "playing" || currentPlayStatus === "loading" ? <ToolButton afterClick={onActionComplete} onClick={pause} disabled={currentPlayStatus === "loading"}>{currentPlayStatus === "loading" ? "Loading…" : "⏸ Pause"}</ToolButton> : currentPlayStatus === "paused" ? <ToolButton afterClick={onActionComplete} onClick={resume}>▶ Resume</ToolButton> : <ToolButton afterClick={onActionComplete} onClick={playAyah}>{repeatCount > 1 ? `▶ Play Ayah ×${repeatCount}` : "▶ Play Ayah"}</ToolButton>}
             {current && currentPlayStatus !== "idle" && <ToolButton afterClick={onActionComplete} onClick={stop} muted>⏹ Stop</ToolButton>}<ToolButton afterClick={onActionComplete} onClick={repeatCurrent} disabled={!current}>↻ Restart</ToolButton>
-          </div><div className="flex flex-wrap gap-1.5"><ToolButton afterClick={onActionComplete} onClick={() => ayahIndex >= 0 && playFromRepeated(surahAyahs.map(toRef), ayahIndex, repeatCount)} disabled={ayahIndex < 0}>▶ From here{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => ayahIndex >= 0 && playSurahRepeated(surahAyahs.map(toRef), repeatCount)} disabled={ayahIndex < 0}>▶ Full Surah{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton></div></>}
+          </div><div className="flex flex-wrap gap-1.5"><ToolButton afterClick={onActionComplete} onClick={() => globalAyahIndex >= 0 && playFromRepeated(allAyahRefs.map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })), globalAyahIndex, repeatCount)} disabled={globalAyahIndex < 0}>▶ From here{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => ayahIndex >= 0 && playSurahRepeated(surahAyahs.map(toRef), repeatCount)} disabled={ayahIndex < 0}>▶ Full Surah{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToJuzEnd.length > 0 && playSequence(fromSelectedToJuzEnd, repeatCount, "juz")} disabled={!fromSelectedToJuzEnd.length}>▶ To Juz end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton><ToolButton afterClick={onActionComplete} onClick={() => fromSelectedToQuranEnd.length > 0 && playSequence(fromSelectedToQuranEnd, repeatCount, "quran")} disabled={!fromSelectedToQuranEnd.length}>▶ To Quran end{repeatCount > 1 ? ` ×${repeatCount}` : ""}</ToolButton></div></>}
         </div>
         {current && repeatProgress && <p className="text-[11px] text-brand-600 dark:text-brand-300 mt-2">{repeatProgress.mode === "single" ? `Playing ${repeatProgress.current} / ${repeatProgress.total}` : `Round ${repeatProgress.current} / ${repeatProgress.total}`}</p>}
         {current && currentPlayStatus === "error" && errorMessage && <p className="text-[11px] text-red-600 dark:text-red-400 mt-1.5">{errorMessage}</p>}
