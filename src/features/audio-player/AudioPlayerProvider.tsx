@@ -31,7 +31,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const candidateUrlsRef = useRef<string[]>([]);
   const candidateIndexRef = useRef(0);
   const sourceRetryRef = useRef(0);
-  const expectedAudioUrlRef = useRef<string | null>(null);
+  const expectedAudioUrlRef = useRef<string | null>(null);\n  const userPauseRequestedRef = useRef(false);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reciterId, setReciterIdState] = useState(DEFAULT_RECITER_ID);
   const [translationReciterId, setTranslationReciterIdState] = useState(DEFAULT_URDU_TRANSLATION_RECITER_ID);
@@ -123,7 +123,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onStalled = () => { setStatus("loading"); scheduleStallRecovery(); };
     const onCanPlay = () => { clearStallTimer(); setStatus((s) => (s === "loading" ? "playing" : s)); };
     const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
-    const onPause = () => { clearStallTimer(); if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused")); };
+    const onPause = () => {\n      clearStallTimer();\n      if (!userPauseRequestedRef.current) return;\n      userPauseRequestedRef.current = false;\n      if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused"));\n    };
     const onEnded = () => {
       if (!audio.ended || audio.src !== expectedAudioUrlRef.current) return;
       clearStallTimer();
@@ -181,7 +181,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     for (let round = 0; round < total; round++) for (const ayah of unit) { items.push({ ...ayah, kind: "arabic", reciterId: reciterIdRef.current }); items.push({ ...ayah, kind: "translation", reciterId: translationReciterIdRef.current }); }
     startQueue(items, "arabic-urdu", unit.length * 2, total);
   }, [startQueue]);
-  const pause = useCallback(() => audioRef.current?.pause(), []);
+  const pause = useCallback(() => { userPauseRequestedRef.current = true; audioRef.current?.pause(); }, []);
   const resume = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
