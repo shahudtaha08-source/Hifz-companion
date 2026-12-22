@@ -19,6 +19,7 @@ const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
 export function ReaderView({ ayahs, surahs, allAyahRefs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null, initialJuzNumber = null, initialPageNumber = null }: {
   ayahs: AyahWithSurah[];
   surahs: SurahSummary[];
+  allAyahRefs: Array<{ surahId: number; numberInSurah: number; juz: number }>;
   statusByAyahId: Record<string, HifzStatus>;
   translationsByAyahId: Record<string, AyahTranslations>;
   initialSelectedAyahId?: string | null;
