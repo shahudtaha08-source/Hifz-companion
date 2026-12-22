@@ -20,6 +20,7 @@ export default async function MushafPageReader({ params }: { params: { pageNumbe
     getTranslations(ayahIds, "en"),
     getTranslations(ayahIds, "ur"),
     listSurahs(),
+    getAllAyahPlaybackRefs(),
   ]);
 
   const translationsByAyahId: Record<string, AyahTranslations> = {};
@@ -31,6 +32,7 @@ export default async function MushafPageReader({ params }: { params: { pageNumbe
     <ReaderView
       ayahs={ayahs}
       surahs={surahs}
+      allAyahRefs={allAyahRefs}
       statusByAyahId={statusByAyahId}
       translationsByAyahId={translationsByAyahId}
       initialPageNumber={pageNumber}
