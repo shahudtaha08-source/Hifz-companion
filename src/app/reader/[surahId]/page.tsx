@@ -30,6 +30,7 @@ export default async function SurahReaderPage({
     getTranslations(ayahIds, "en"),
     getTranslations(ayahIds, "ur"),
     listSurahs(),
+    getAllAyahPlaybackRefs(),
   ]);
 
   const translationsByAyahId: Record<string, AyahTranslations> = {};
@@ -49,6 +50,7 @@ export default async function SurahReaderPage({
     <ReaderView
       ayahs={ayahs}
       surahs={surahs}
+      allAyahRefs={allAyahRefs}
       statusByAyahId={statusByAyahId}
       translationsByAyahId={translationsByAyahId}
       initialSelectedAyahId={initialSelectedAyahId}
