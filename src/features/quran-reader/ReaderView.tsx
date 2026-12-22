@@ -16,7 +16,7 @@ const STATUS_DOT_CLASS: Record<HifzStatus | "NOT_STARTED", string> = {
   NOT_STARTED: "bg-transparent", LEARNING: "bg-gold-500", MEMORIZED: "bg-brand-500", NEEDS_REVISION: "bg-orange-400", WEAK: "bg-red-400", RE_MEMORIZING: "bg-purple-400", FORGOTTEN: "bg-ink-light/30 dark:bg-ink-dark/30",
 };
 
-export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null, initialJuzNumber = null, initialPageNumber = null }: {
+export function ReaderView({ ayahs, surahs, allAyahRefs, statusByAyahId, translationsByAyahId, initialSelectedAyahId = null, initialJuzNumber = null, initialPageNumber = null }: {
   ayahs: AyahWithSurah[];
   surahs: SurahSummary[];
   statusByAyahId: Record<string, HifzStatus>;
@@ -265,7 +265,7 @@ export function ReaderView({ ayahs, surahs, statusByAyahId, translationsByAyahId
     try { window.localStorage.setItem("hifz-theme", next ? "dark" : "light"); } catch { /* theme still applies for this session */ }
   }
 
-  const panel = focused && <AyahToolsPanel key={focused.id} ayah={focused} status={statuses[focused.id] ?? "NOT_STARTED"} onStatusChange={handleStatusChange} surahAyahs={ayahs} translations={translationsByAyahId[focused.id] ?? { en: null, ur: null }} onClose={() => setDrawerOpen(false)} onActionComplete={() => setDrawerOpen(false)} />;
+  const panel = focused && <AyahToolsPanel key={focused.id} ayah={focused} status={statuses[focused.id] ?? "NOT_STARTED"} onStatusChange={handleStatusChange} surahAyahs={ayahs} allAyahRefs={allAyahRefs} translations={translationsByAyahId[focused.id] ?? { en: null, ur: null }} onClose={() => setDrawerOpen(false)} onActionComplete={() => setDrawerOpen(false)} />;
 
   return (
     <div className={readingMode ? "quran-reading-mode" : undefined} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
