@@ -11,7 +11,7 @@ import { useAudioPlayer } from "@/features/audio-player/AudioPlayerProvider";
 
 export interface AyahTranslations { en: string | null; ur: string | null; }
 
-export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, translations, onClose, onActionComplete }: {
+export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, allAyahRefs, translations, onClose, onActionComplete }: {
   ayah: AyahWithSurah; status: HifzStatus | "NOT_STARTED";
   onStatusChange: (ayahId: string, status: HifzStatus | "NOT_STARTED") => void;
   surahAyahs: AyahWithSurah[]; allAyahRefs: Array<{ surahId: number; numberInSurah: number; juz: number }>; translations: AyahTranslations; onClose?: () => void; onActionComplete?: () => void;
