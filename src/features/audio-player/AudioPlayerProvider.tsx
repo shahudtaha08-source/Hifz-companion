@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEFAULT_RECITER_ID, DEFAULT_URDU_TRANSLATION_RECITER_ID, RECITERS, getAyahAudioUrls, getReciterById } from "@/services/quranAudioService";
 import { loadSavedReciterId, saveReciterId } from "@/lib/reciterPreference";
 import type { AyahRef, AudioSegmentKind, PlaybackMode, PlaybackSegment, PlaybackStatus, RepeatProgress } from "@/types/audio";
+import { resolvePauseEventStatus } from "@/features/audio-player/mediaPauseState";
 
 function ayahKey(surahId: number, numberInSurah: number) { return `${surahId}:${numberInSurah}`; }
 interface QueueState { items: PlaybackSegment[]; index: number; mode: PlaybackMode; unitLength: number; repeatTotal: number; }
@@ -16,6 +17,7 @@ interface AudioPlayerContextValue {
   playAyahRepeated: (ayah: AyahRef, repeatCount: number) => void;
   playFromRepeated: (surahAyahs: AyahRef[], startIndex: number, repeatCount: number) => void;
   playSurahRepeated: (surahAyahs: AyahRef[], repeatCount: number) => void;
+  playSequence: (ayahs: AyahRef[], repeatCount: number, mode: PlaybackMode) => void;
   playArabicThenUrdu: (surahAyahs: AyahRef[], startIndex: number, repeatCount: number) => void;
   pause: () => void; resume: () => void; stop: () => void; repeatCurrent: () => void;
   isCurrent: (surahId: number, numberInSurah: number) => boolean; repeatProgress: RepeatProgress | null;
@@ -30,6 +32,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const playTokenRef = useRef(0);
   const candidateUrlsRef = useRef<string[]>([]);
   const candidateIndexRef = useRef(0);
+  const sourceRetryRef = useRef(0);
+  const expectedAudioUrlRef = useRef<string | null>(null);
+  const userPauseRequestedRef = useRef(false);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reciterId, setReciterIdState] = useState(DEFAULT_RECITER_ID);
   const [translationReciterId, setTranslationReciterIdState] = useState(DEFAULT_URDU_TRANSLATION_RECITER_ID);
@@ -70,15 +75,23 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       setStatus("error"); setErrorMessage(`Audio isn't available for ${getReciterById(segment.reciterId)?.displayName ?? "this voice"} yet.`);
       queueRef.current = null; setRepeatProgress(null); return;
     }
+    // A new segment supersedes any pending explicit-pause event from the old one.
+    userPauseRequestedRef.current = false;
     candidateUrlsRef.current = urls;
     candidateIndexRef.current = 0;
-    audio.pause(); audio.src = urls[0]!; audio.currentTime = 0; audio.load();
-    setPlayingKey(ayahKey(segment.surahId, segment.numberInSurah)); setCurrentSegmentKind(segment.kind);
+    sourceRetryRef.current = 0;
+    expectedAudioUrlRef.current = urls[0]!;
+    // Mark the transition before pausing the previous source. Browsers may
+    // dispatch the previous source's pause event asynchronously; the handler
+    // must observe "loading", not misclassify that internal pause as a user
+    // interruption of the newly selected ayah.
     setStatus("loading"); setErrorMessage(null);
+    setPlayingKey(ayahKey(segment.surahId, segment.numberInSurah)); setCurrentSegmentKind(segment.kind);
+    audio.pause(); audio.src = urls[0]!; audio.currentTime = 0; audio.load();
     audio.play().catch(() => {
-      // The audio error event handles source fallback. Keep this catch quiet so
-      // a failed primary mirror does not mask a working backup source.
-      if (playTokenRef.current === myToken) setStatus("loading");
+      if (playTokenRef.current !== myToken) return;
+      setStatus("error");
+      setErrorMessage("The browser could not start this audio. Press Retry playback to try again.");
     });
   }, [clearStallTimer]);
 
@@ -90,27 +103,58 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const nextUrl = candidateUrlsRef.current[nextIndex];
       if (!nextUrl) return false;
       candidateIndexRef.current = nextIndex;
-      audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
+      userPauseRequestedRef.current = false;
+      sourceRetryRef.current = 0;
+      expectedAudioUrlRef.current = nextUrl;
+      // Set the transition state before pause(); the old source may emit a
+      // delayed pause event after the fallback URL has been selected.
       setStatus("loading"); setErrorMessage(null);
-      audio.play().catch(() => setStatus("loading"));
+      audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
+      audio.play().catch(() => { if (audio.src === expectedAudioUrlRef.current) setStatus("error"); });
+      return true;
+    };
+    const retryCurrentSource = () => {
+      if (sourceRetryRef.current >= 2 || !expectedAudioUrlRef.current) return false;
+      sourceRetryRef.current += 1;
+      userPauseRequestedRef.current = false;
+      const url = expectedAudioUrlRef.current;
+      // As above, avoid classifying the internal source reset as a user pause.
+      setStatus("loading"); setErrorMessage(null);
+      audio.pause(); audio.src = url; audio.currentTime = 0; audio.load();
+      audio.play().catch(() => { if (audio.src === expectedAudioUrlRef.current) setStatus("error"); });
       return true;
     };
     const scheduleStallRecovery = () => {
       if (stallTimerRef.current) return;
       stallTimerRef.current = setTimeout(() => {
         stallTimerRef.current = null;
-        if (advanceToNextSource()) return;
+        if (advanceToNextSource() || retryCurrentSource()) return;
         setStatus("error");
-        setErrorMessage("Audio stream stalled. Check your connection or select another reciter.");
-        queueRef.current = null; setRepeatProgress(null);
+        setErrorMessage("Audio is still unavailable. Retry playback or check your connection; your selected queue has been kept.");
       }, 7000);
     };
     const onWaiting = () => { setStatus("loading"); scheduleStallRecovery(); };
     const onStalled = () => { setStatus("loading"); scheduleStallRecovery(); };
     const onCanPlay = () => { clearStallTimer(); setStatus((s) => (s === "loading" ? "playing" : s)); };
     const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
-    const onPause = () => { clearStallTimer(); if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused")); };
+    const onPause = () => {
+      if (audio.ended) return;
+
+      // A queued pause event from the previous source can arrive after a
+      // newer play() has already resumed this same HTMLAudioElement. Consume
+      // the matching pause intent, but do not clear the current source's
+      // stall-recovery timer or change its status.
+      const pauseWasRequested = userPauseRequestedRef.current;
+      userPauseRequestedRef.current = false;
+      if (!audio.paused) return;
+
+      clearStallTimer();
+      setStatus((current) =>
+        resolvePauseEventStatus(current, true, pauseWasRequested)
+      );
+    };
     const onEnded = () => {
+      if (!audio.ended || audio.src !== expectedAudioUrlRef.current) return;
       clearStallTimer();
       const queue = queueRef.current;
       if (queue && queue.index < queue.items.length - 1) {
@@ -121,11 +165,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       queueRef.current = null; setRepeatProgress(null); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle");
     };
     const onError = () => {
+      if (audio.src !== expectedAudioUrlRef.current) return;
       clearStallTimer();
-      if (advanceToNextSource()) return;
-      setStatus("error"); setErrorMessage("This audio couldn't be loaded from any available source. Please try again.");
-      candidateUrlsRef.current = []; candidateIndexRef.current = 0;
-      queueRef.current = null; setRepeatProgress(null);
+      if (advanceToNextSource() || retryCurrentSource()) return;
+      setStatus("error"); setErrorMessage("This ayah could not be loaded after retries. Your playback queue is preserved; press Resume to retry.");
     };
     audio.addEventListener("waiting", onWaiting); audio.addEventListener("stalled", onStalled); audio.addEventListener("canplay", onCanPlay); audio.addEventListener("playing", onPlaying); audio.addEventListener("pause", onPause); audio.addEventListener("ended", onEnded); audio.addEventListener("error", onError);
     return () => { clearStallTimer(); playbackToken.current++; audio.pause(); audio.src = ""; candidateUrlsRef.current = []; candidateIndexRef.current = 0; audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("stalled", onStalled); audio.removeEventListener("canplay", onCanPlay); audio.removeEventListener("playing", onPlaying); audio.removeEventListener("pause", onPause); audio.removeEventListener("ended", onEnded); audio.removeEventListener("error", onError); };
@@ -136,8 +179,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     clearStallTimer();
     playTokenRef.current++;
     const audio = audioRef.current;
+    userPauseRequestedRef.current = false;
     if (audio) { audio.pause(); audio.currentTime = 0; }
-    candidateUrlsRef.current = []; candidateIndexRef.current = 0;
+    candidateUrlsRef.current = []; candidateIndexRef.current = 0; sourceRetryRef.current = 0; expectedAudioUrlRef.current = null;
     queueRef.current = null; setRepeatProgress(null);
   }, [clearStallTimer]);
   const setReciterId = useCallback((id: string) => { const r = getReciterById(id); if (!r || r.kind === "translation") return; setReciterIdState(id); saveReciterId(id); clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); }, [clearQueueAndStop]);
@@ -159,6 +203,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const playAyahRepeated = useCallback((ayah: AyahRef, count: number) => repeatedSegments([ayah], count, "single"), [repeatedSegments]);
   const playFromRepeated = useCallback((ayahs: AyahRef[], index: number, count: number) => repeatedSegments(ayahs.slice(Math.max(0, index)), count, "from-here"), [repeatedSegments]);
   const playSurahRepeated = useCallback((ayahs: AyahRef[], count: number) => repeatedSegments(ayahs, count, "surah"), [repeatedSegments]);
+  const playSequence = useCallback((ayahs: AyahRef[], count: number, mode: PlaybackMode) => repeatedSegments(ayahs, count, mode), [repeatedSegments]);
   const playArabicThenUrdu = useCallback((ayahs: AyahRef[], startIndex: number, repeatCount: number) => {
     const unit = ayahs.slice(Math.max(0, startIndex)); if (!unit.length) return;
     const translationReciter = getReciterById(translationReciterIdRef.current);
@@ -167,12 +212,28 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     for (let round = 0; round < total; round++) for (const ayah of unit) { items.push({ ...ayah, kind: "arabic", reciterId: reciterIdRef.current }); items.push({ ...ayah, kind: "translation", reciterId: translationReciterIdRef.current }); }
     startQueue(items, "arabic-urdu", unit.length * 2, total);
   }, [startQueue]);
-  const pause = useCallback(() => audioRef.current?.pause(), []);
-  const resume = useCallback(() => { const audio = audioRef.current; if (!audio || status !== "paused") return; const token = ++playTokenRef.current; audio.play().catch(() => { if (playTokenRef.current === token) setStatus("error"); }); }, [status]);
+  const pause = useCallback(() => { userPauseRequestedRef.current = true; audioRef.current?.pause(); }, []);
+  const resume = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (status === "error" && queueRef.current) {
+      const queue = queueRef.current;
+      loadAndPlaySegment(queue.items[queue.index]!);
+      return;
+    }
+    if (status !== "paused") return;
+    const token = ++playTokenRef.current;
+    audio.play().catch(() => {
+      if (playTokenRef.current === token) {
+        setStatus("error");
+        setErrorMessage("Playback could not resume. Press Resume to retry.");
+      }
+    });
+  }, [status, loadAndPlaySegment]);
   const stop = useCallback(() => { clearQueueAndStop(); setPlayingKey(null); setCurrentSegmentKind(null); setStatus("idle"); setErrorMessage(null); }, [clearQueueAndStop]);
   const repeatCurrent = useCallback(() => { const audio = audioRef.current; if (!audio || !playingKey) return; audio.currentTime = 0; audio.play().catch(() => setStatus("error")); }, [playingKey]);
   const isCurrent = useCallback((surahId: number, numberInSurah: number) => playingKey === ayahKey(surahId, numberInSurah), [playingKey]);
-  const value = useMemo<AudioPlayerContextValue>(() => ({ reciterId, translationReciterId, reciters: RECITERS, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress }), [reciterId, translationReciterId, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress]);
+  const value = useMemo<AudioPlayerContextValue>(() => ({ reciterId, translationReciterId, reciters: RECITERS, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playSequence, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress }), [reciterId, translationReciterId, setReciterId, setTranslationReciterId, playingKey, currentAyahRef, currentSegmentKind, status, errorMessage, play, playAyahRepeated, playFromRepeated, playSurahRepeated, playSequence, playArabicThenUrdu, pause, resume, stop, repeatCurrent, isCurrent, repeatProgress]);
   return <AudioPlayerContext.Provider value={value}>{children}</AudioPlayerContext.Provider>;
 }
 export function useAudioPlayer(): AudioPlayerContextValue { const ctx = useContext(AudioPlayerContext); if (!ctx) throw new Error("useAudioPlayer must be used within an AudioPlayerProvider"); return ctx; }

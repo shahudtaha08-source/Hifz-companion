@@ -142,3 +142,12 @@ export async function getAyahContext(ayah: AyahWithSurah): Promise<AyahWithConte
     next: next ? { ...next, surah: ayah.surah } : null,
   };
 }
+
+/** Minimal ordered references for continuous audio queues across Surah/Juz boundaries. */
+export async function getAllAyahPlaybackRefs(): Promise<Array<{ surahId: number; numberInSurah: number; juz: number }>> {
+  const ayahs = await db.ayah.findMany({
+    select: { surahId: true, numberInSurah: true, juz: true },
+    orderBy: { globalAyahNumber: "asc" },
+  });
+  return ayahs;
+}

@@ -1,0 +1,49 @@
+name: Validate application
+
+on:
+  push:
+    branches: [fix/continuous-quran-audio-playback]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: "file:./ci.db"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Prepare isolated CI database
+        run: npx prisma db push --skip-generate
+
+      - name: Import Quran reference data into isolated CI database
+        run: npm run import:quran
+
+      - name: Audio playback sequence regression tests
+        run: npm run test:audio
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build

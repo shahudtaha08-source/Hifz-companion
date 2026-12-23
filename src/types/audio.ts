@@ -23,7 +23,7 @@ export interface AyahRef {
   numberInSurah: number;
 }
 
-export type PlaybackMode = "single" | "from-here" | "surah" | "arabic-urdu";
+export type PlaybackMode = "single" | "from-here" | "surah" | "juz" | "quran" | "arabic-urdu";
 
 export type AudioSegmentKind = "arabic" | "translation";
 

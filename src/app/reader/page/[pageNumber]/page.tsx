@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getAyahsByPage, listSurahs } from "@/services/quranService";
+import { getAllAyahPlaybackRefs, getAyahsByPage, listSurahs } from "@/services/quranService";
 import { getCurrentUserId } from "@/lib/auth";
 import { getStatusMapForAyahs } from "@/services/hifzProgressService";
 import { getTranslations } from "@/services/translationService";
@@ -15,11 +15,12 @@ export default async function MushafPageReader({ params }: { params: { pageNumbe
 
   const ayahIds = ayahs.map((ayah) => ayah.id);
   const userId = await getCurrentUserId();
-  const [statusByAyahId, enTranslations, urTranslations, surahs] = await Promise.all([
+  const [statusByAyahId, enTranslations, urTranslations, surahs, allAyahRefs] = await Promise.all([
     getStatusMapForAyahs(userId, ayahIds),
     getTranslations(ayahIds, "en"),
     getTranslations(ayahIds, "ur"),
     listSurahs(),
+    getAllAyahPlaybackRefs(),
   ]);
 
   const translationsByAyahId: Record<string, AyahTranslations> = {};
@@ -31,6 +32,7 @@ export default async function MushafPageReader({ params }: { params: { pageNumbe
     <ReaderView
       ayahs={ayahs}
       surahs={surahs}
+      allAyahRefs={allAyahRefs}
       statusByAyahId={statusByAyahId}
       translationsByAyahId={translationsByAyahId}
       initialPageNumber={pageNumber}
