@@ -105,8 +105,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       userPauseRequestedRef.current = false;
       sourceRetryRef.current = 0;
       expectedAudioUrlRef.current = nextUrl;
-      audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
+      // Set the transition state before pause(); the old source may emit a
+      // delayed pause event after the fallback URL has been selected.
       setStatus("loading"); setErrorMessage(null);
+      audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
       audio.play().catch(() => { if (audio.src === expectedAudioUrlRef.current) setStatus("error"); });
       return true;
     };
@@ -115,8 +117,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       sourceRetryRef.current += 1;
       userPauseRequestedRef.current = false;
       const url = expectedAudioUrlRef.current;
-      audio.pause(); audio.src = url; audio.currentTime = 0; audio.load();
+      // As above, avoid classifying the internal source reset as a user pause.
       setStatus("loading"); setErrorMessage(null);
+      audio.pause(); audio.src = url; audio.currentTime = 0; audio.load();
       audio.play().catch(() => { if (audio.src === expectedAudioUrlRef.current) setStatus("error"); });
       return true;
     };
