@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEFAULT_RECITER_ID, DEFAULT_URDU_TRANSLATION_RECITER_ID, RECITERS, getAyahAudioUrls, getReciterById } from "@/services/quranAudioService";
 import { loadSavedReciterId, saveReciterId } from "@/lib/reciterPreference";
 import type { AyahRef, AudioSegmentKind, PlaybackMode, PlaybackSegment, PlaybackStatus, RepeatProgress } from "@/types/audio";
+import { resolvePauseEventStatus } from "@/features/audio-player/mediaPauseState";
 
 function ayahKey(surahId: number, numberInSurah: number) { return `${surahId}:${numberInSurah}`; }
 interface QueueState { items: PlaybackSegment[]; index: number; mode: PlaybackMode; unitLength: number; repeatTotal: number; }
@@ -140,18 +141,14 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       clearStallTimer();
       if (audio.ended) return;
 
-      if (userPauseRequestedRef.current) {
-        userPauseRequestedRef.current = false;
-        setStatus((s) => (s === "error" ? s : "paused"));
-        return;
-      }
-
-      // Mobile browsers and operating systems can pause media because of
-      // interruptions (audio focus, calls, lock-screen controls). Reflect
-      // that pause in the UI so the user gets a working Resume action.
-      // Internal source changes set status to "loading" before this event
-      // is delivered, so they do not get mistaken for external interruptions.
-      setStatus((s) => (s === "playing" ? "paused" : s));
+      // A queued pause event from the previous source can arrive after a
+      // newer play() has already resumed this same HTMLAudioElement. In that
+      // case audio.paused is false and the stale event must not pause the UI.
+      const pauseWasRequested = userPauseRequestedRef.current;
+      userPauseRequestedRef.current = false;
+      setStatus((current) =>
+        resolvePauseEventStatus(current, audio.paused, pauseWasRequested)
+      );
     };
     const onEnded = () => {
       if (!audio.ended || audio.src !== expectedAudioUrlRef.current) return;
