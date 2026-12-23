@@ -8,6 +8,7 @@ import { TranslationText } from "@/components/quran/TranslationText";
 import { ReciterSelector } from "@/components/quran/ReciterSelector";
 import { RepeatPresetPicker } from "@/components/quran/RepeatPresetPicker";
 import { useAudioPlayer } from "@/features/audio-player/AudioPlayerProvider";
+import { buildCustomPlaybackSequence, buildPlaybackSequence } from "@/features/audio-player/playbackSequence";
 
 export interface AyahTranslations { en: string | null; ur: string | null; }
 
@@ -27,18 +28,21 @@ export function AyahToolsPanel({ ayah, status, onStatusChange, surahAyahs, allAy
   const currentPlayStatus = current ? playStatus : "idle";
   const ayahIndex = surahAyahs.findIndex((a) => a.id === ayah.id);
   const globalAyahIndex = allAyahRefs.findIndex((a) => a.surahId === ayah.surahId && a.numberInSurah === ayah.numberInSurah);
-  const fromSelectedToSurahEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).filter((a) => a.surahId === ayah.surahId).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
-  const fromSelectedToQuranEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
-  const fromSelectedToJuzEnd = globalAyahIndex >= 0 ? allAyahRefs.slice(globalAyahIndex).filter((a) => a.juz === ayah.juz).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })) : [];
+  const fromSelectedToSurahEnd = buildPlaybackSequence(allAyahRefs, globalAyahIndex, "surah");
+  const fromSelectedToQuranEnd = buildPlaybackSequence(allAyahRefs, globalAyahIndex, "quran");
+  const fromSelectedToJuzEnd = buildPlaybackSequence(allAyahRefs, globalAyahIndex, "juz");
   const toRef = (a: AyahWithSurah) => ({ surahId: a.surah.id, numberInSurah: a.numberInSurah });
   const playCustomRange = () => {
     const match = /^(\d{1,3}):(\d{1,3})$/.exec(customEndRef.trim());
     if (!match || globalAyahIndex < 0) { setCustomRangeError("Enter an ending reference as Surah:Ayah, for example 2:25."); return; }
-    const endIndex = allAyahRefs.findIndex((a) => a.surahId === Number(match[1]) && a.numberInSurah === Number(match[2]));
-    if (endIndex < 0) { setCustomRangeError("That Surah:Ayah reference does not exist."); return; }
-    if (endIndex < globalAyahIndex) { setCustomRangeError("The ending ayah must be at or after the selected ayah."); return; }
+    const sequence = buildCustomPlaybackSequence(allAyahRefs, globalAyahIndex, Number(match[1]), Number(match[2]));
+    if (!sequence) {
+      const exists = allAyahRefs.some((a) => a.surahId === Number(match[1]) && a.numberInSurah === Number(match[2]));
+      setCustomRangeError(exists ? "The ending ayah must be at or after the selected ayah." : "That Surah:Ayah reference does not exist.");
+      return;
+    }
     setCustomRangeError(null);
-    playSequence(allAyahRefs.slice(globalAyahIndex, endIndex + 1).map(({ surahId, numberInSurah }) => ({ surahId, numberInSurah })), repeatCount, "from-here");
+    playSequence(sequence, repeatCount, "from-here");
   };
   const playAyah = () => repeatCount > 1 ? playAyahRepeated(toRef(ayah), repeatCount) : play(ayah.surah.id, ayah.numberInSurah);
   const handleStatusChange = (ayahId: string, nextStatus: HifzStatus | "NOT_STARTED") => {
