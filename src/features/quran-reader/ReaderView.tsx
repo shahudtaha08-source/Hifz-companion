@@ -52,7 +52,8 @@ export function ReaderView({ ayahs, surahs, allAyahRefs, statusByAyahId, transla
   const surah = ayahs[0]?.surah;
   const { currentAyahRef, status: playStatus } = useAudioPlayer();
   const isAudioActive = playStatus === "playing" || playStatus === "loading";
-  const playbackSelectionActive = playStatus !== "idle" && playStatus !== "error";
+  // Keep the active Ayah focused in error state too, so a preserved queue can be retried.
+  const playbackSelectionActive = playStatus !== "idle";
   const playingAyah = currentAyahRef && surah && currentAyahRef.surahId === surah.id ? ayahs.find((a) => a.numberInSurah === currentAyahRef.numberInSurah) ?? null : null;
   const playingAyahId = playingAyah?.id;
   // Keep the tools attached to the actual playback Ayah even while paused.
