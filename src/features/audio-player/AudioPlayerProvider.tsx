@@ -80,9 +80,13 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     candidateIndexRef.current = 0;
     sourceRetryRef.current = 0;
     expectedAudioUrlRef.current = urls[0]!;
-    audio.pause(); audio.src = urls[0]!; audio.currentTime = 0; audio.load();
-    setPlayingKey(ayahKey(segment.surahId, segment.numberInSurah)); setCurrentSegmentKind(segment.kind);
+    // Mark the transition before pausing the previous source. Browsers may
+    // dispatch the previous source's pause event asynchronously; the handler
+    // must observe "loading", not misclassify that internal pause as a user
+    // interruption of the newly selected ayah.
     setStatus("loading"); setErrorMessage(null);
+    setPlayingKey(ayahKey(segment.surahId, segment.numberInSurah)); setCurrentSegmentKind(segment.kind);
+    audio.pause(); audio.src = urls[0]!; audio.currentTime = 0; audio.load();
     audio.play().catch(() => {
       if (playTokenRef.current !== myToken) return;
       setStatus("error");
