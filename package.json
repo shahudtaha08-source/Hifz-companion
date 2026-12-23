@@ -16,7 +16,7 @@
     "import:quran": "tsx scripts/import-quran/index.ts",
     "build:mutashabihat-index": "tsx scripts/build-mutashabihat-index/index.ts",
     "setup": "npm run db:push && npm run import:quran && npm run build:mutashabihat-index",
-    "test:audio": "tsx --test src/features/audio-player/playbackSequence.test.ts"
+    "test:audio": "tsx --test src/features/audio-player/playbackSequence.test.ts src/features/audio-player/mediaPauseState.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.19.1",
