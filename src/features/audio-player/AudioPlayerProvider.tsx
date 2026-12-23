@@ -138,16 +138,19 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onCanPlay = () => { clearStallTimer(); setStatus((s) => (s === "loading" ? "playing" : s)); };
     const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
     const onPause = () => {
-      clearStallTimer();
       if (audio.ended) return;
 
       // A queued pause event from the previous source can arrive after a
-      // newer play() has already resumed this same HTMLAudioElement. In that
-      // case audio.paused is false and the stale event must not pause the UI.
+      // newer play() has already resumed this same HTMLAudioElement. Consume
+      // the matching pause intent, but do not clear the current source's
+      // stall-recovery timer or change its status.
       const pauseWasRequested = userPauseRequestedRef.current;
       userPauseRequestedRef.current = false;
+      if (!audio.paused) return;
+
+      clearStallTimer();
       setStatus((current) =>
-        resolvePauseEventStatus(current, audio.paused, pauseWasRequested)
+        resolvePauseEventStatus(current, true, pauseWasRequested)
       );
     };
     const onEnded = () => {
