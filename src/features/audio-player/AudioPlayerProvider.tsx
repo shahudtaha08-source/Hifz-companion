@@ -74,6 +74,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       setStatus("error"); setErrorMessage(`Audio isn't available for ${getReciterById(segment.reciterId)?.displayName ?? "this voice"} yet.`);
       queueRef.current = null; setRepeatProgress(null); return;
     }
+    // A new segment supersedes any pending explicit-pause event from the old one.
+    userPauseRequestedRef.current = false;
     candidateUrlsRef.current = urls;
     candidateIndexRef.current = 0;
     sourceRetryRef.current = 0;
@@ -96,6 +98,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const nextUrl = candidateUrlsRef.current[nextIndex];
       if (!nextUrl) return false;
       candidateIndexRef.current = nextIndex;
+      userPauseRequestedRef.current = false;
       sourceRetryRef.current = 0;
       expectedAudioUrlRef.current = nextUrl;
       audio.pause(); audio.src = nextUrl; audio.currentTime = 0; audio.load();
@@ -106,6 +109,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const retryCurrentSource = () => {
       if (sourceRetryRef.current >= 2 || !expectedAudioUrlRef.current) return false;
       sourceRetryRef.current += 1;
+      userPauseRequestedRef.current = false;
       const url = expectedAudioUrlRef.current;
       audio.pause(); audio.src = url; audio.currentTime = 0; audio.load();
       setStatus("loading"); setErrorMessage(null);
@@ -168,6 +172,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     clearStallTimer();
     playTokenRef.current++;
     const audio = audioRef.current;
+    userPauseRequestedRef.current = false;
     if (audio) { audio.pause(); audio.currentTime = 0; }
     candidateUrlsRef.current = []; candidateIndexRef.current = 0; sourceRetryRef.current = 0; expectedAudioUrlRef.current = null;
     queueRef.current = null; setRepeatProgress(null);
