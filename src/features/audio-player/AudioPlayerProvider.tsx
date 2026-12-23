@@ -127,9 +127,20 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onPlaying = () => { clearStallTimer(); setStatus("playing"); };
     const onPause = () => {
       clearStallTimer();
-      if (!userPauseRequestedRef.current) return;
-      userPauseRequestedRef.current = false;
-      if (!audio.ended) setStatus((s) => (s === "error" ? s : "paused"));
+      if (audio.ended) return;
+
+      if (userPauseRequestedRef.current) {
+        userPauseRequestedRef.current = false;
+        setStatus((s) => (s === "error" ? s : "paused"));
+        return;
+      }
+
+      // Mobile browsers and operating systems can pause media because of
+      // interruptions (audio focus, calls, lock-screen controls). Reflect
+      // that pause in the UI so the user gets a working Resume action.
+      // Internal source changes set status to "loading" before this event
+      // is delivered, so they do not get mistaken for external interruptions.
+      setStatus((s) => (s === "playing" ? "paused" : s));
     };
     const onEnded = () => {
       if (!audio.ended || audio.src !== expectedAudioUrlRef.current) return;
