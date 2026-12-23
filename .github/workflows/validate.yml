@@ -39,6 +39,9 @@ jobs:
       - name: Import Quran reference data into isolated CI database
         run: npm run import:quran
 
+      - name: Audio playback sequence regression tests
+        run: npm run test:audio
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
