@@ -176,6 +176,9 @@ model User {
   id           String   @id @default(cuid())
   name         String
   email        String   @unique
+  // Immutable subject from the external auth provider (Neon Auth). Nullable only
+  // for legacy/local accounts until an explicit account-linking migration occurs.
+  authUserId   String?  @unique
   // Never store plaintext/reversible passwords. This holds a salted hash only
   // (e.g. bcrypt/argon2), populated once auth (Phase 8) is wired up.
   passwordHash String?
