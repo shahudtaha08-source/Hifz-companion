@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   postgres-schema-preview:
@@ -67,6 +67,55 @@ jobs:
             --from-empty \
             --to-schema-datamodel .ci/schema.postgres.prisma \
             --script > artifacts/postgres-initial-migration.sql
+
+      - name: Persist PostgreSQL schema and baseline on staging branch
+        env:
+          DATABASE_URL: postgresql://preview:preview@localhost:5432/preview?schema=public
+        run: |
+          set -euo pipefail
+          mkdir -p prisma/postgresql/migrations/20261224170000_postgresql_baseline
+          cp .ci/schema.postgres.prisma prisma/postgresql/schema.prisma
+          cp artifacts/postgres-initial-migration.sql prisma/postgresql/migrations/20261224170000_postgresql_baseline/migration.sql
+          cat > prisma/postgresql/migrations/migration_lock.toml <<'EOF'
+          # Prisma Migrate lock file for the dedicated PostgreSQL schema.
+          provider = "postgresql"
+          EOF
+          cat > prisma/postgresql/README.md <<'EOF'
+          # PostgreSQL schema and migrations
+
+          This directory is the PostgreSQL deployment schema. The root
+          `prisma/schema.prisma` and `prisma/migrations` remain SQLite for
+          local development and are intentionally not mixed with this history.
+
+          Validate and generate the PostgreSQL client with:
+
+          ```sh
+          DATABASE_URL="$DATABASE_URL" npx prisma validate --schema prisma/postgresql/schema.prisma
+          DATABASE_URL="$DATABASE_URL" npx prisma generate --schema prisma/postgresql/schema.prisma
+          ```
+
+          Apply this migration history only to a newly provisioned staging
+          PostgreSQL database after explicit environment review:
+
+          ```sh
+          DATABASE_URL="$DATABASE_URL" npx prisma migrate deploy --schema prisma/postgresql/schema.prisma
+          ```
+
+          Do not point these commands at production or an existing database
+          without a separately reviewed data migration plan. The initial
+          migration creates the full current schema from empty; it is not a
+          migration of existing SQLite data.
+          EOF
+          npx prisma validate --schema prisma/postgresql/schema.prisma
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prisma/postgresql
+          if git diff --cached --quiet; then
+            echo "PostgreSQL schema and migration are already current."
+          else
+            git commit -m "db: add isolated PostgreSQL schema baseline"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Upload reviewed migration candidate
         uses: actions/upload-artifact@v4
