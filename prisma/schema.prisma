@@ -24,8 +24,8 @@ generator client {
 }
 
 datasource db {
-  // SQLite is the current local/runtime provider for this schema. PostgreSQL uses the isolated schema under prisma/postgresql.
   // This schema is paired with an isolated generated client; provider-specific files remain separate.
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
