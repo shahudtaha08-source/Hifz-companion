@@ -15,7 +15,12 @@
     "db:studio": "prisma studio",
     "import:quran": "tsx scripts/import-quran/index.ts",
     "build:mutashabihat-index": "tsx scripts/build-mutashabihat-index/index.ts",
-    "setup": "npm run db:push && npm run import:quran && npm run build:mutashabihat-index"
+    "setup": "npm run db:push && npm run import:quran && npm run build:mutashabihat-index",
+    "db:validate:sqlite": "prisma validate --schema prisma/schema.prisma",
+    "db:validate:postgresql": "prisma validate --schema prisma/postgresql/schema.prisma",
+    "db:generate:sqlite": "prisma generate --schema prisma/schema.prisma",
+    "db:generate:postgresql": "prisma generate --schema prisma/postgresql/schema.prisma",
+    "db:generate:all": "npm run db:generate:sqlite && npm run db:generate:postgresql"
   },
   "dependencies": {
     "@prisma/client": "^5.19.1",
