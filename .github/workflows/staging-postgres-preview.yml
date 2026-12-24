@@ -35,7 +35,7 @@ jobs:
       - name: Generate Prisma client for existing app schema
         env:
           DATABASE_URL: file:./ci-validation.db
-        run: npx prisma generate
+        run: npm run db:generate:sqlite
 
       - name: Create isolated PostgreSQL schema preview
         shell: bash
@@ -61,6 +61,15 @@ jobs:
           set -euo pipefail
           npx prisma validate --schema .ci/schema.postgres.prisma
           npx prisma validate --schema prisma/postgresql/schema.prisma
+
+      - name: Generate both isolated Prisma clients
+        env:
+          DATABASE_URL: postgresql://preview:preview@localhost:5432/preview?schema=public
+        run: |
+          set -euo pipefail
+          npm run db:generate:all
+          test -f src/generated/postgresql/index.d.ts
+          npm run typecheck
 
       - name: Generate PostgreSQL initial migration SQL
         env:
