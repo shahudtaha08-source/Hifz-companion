@@ -1,0 +1,77 @@
+name: Staging PostgreSQL schema preview
+
+on:
+  push:
+    branches:
+      - feat/staging-neon-auth-postgres
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-schema-preview:
+    name: Validate schema and generate PostgreSQL baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate existing SQLite schema
+        env:
+          DATABASE_URL: file:./ci-validation.db
+        run: npx prisma validate
+
+      - name: Generate Prisma client for existing app schema
+        env:
+          DATABASE_URL: file:./ci-validation.db
+        run: npx prisma generate
+
+      - name: Create isolated PostgreSQL schema preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci artifacts
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('prisma/schema.prisma', 'utf8');
+          const marker = 'provider = "sqlite"';
+          const occurrences = source.split(marker).length - 1;
+          if (occurrences !== 1) {
+            throw new Error(`Expected exactly one SQLite datasource provider; found ${occurrences}`);
+          }
+          const preview = source.replace(marker, 'provider = "postgresql"');
+          fs.writeFileSync('.ci/schema.postgres.prisma', preview);
+          NODE
+
+      - name: Validate PostgreSQL schema
+        env:
+          DATABASE_URL: postgresql://preview:preview@localhost:5432/preview?schema=public
+        run: npx prisma validate --schema .ci/schema.postgres.prisma
+
+      - name: Generate PostgreSQL initial migration SQL
+        env:
+          DATABASE_URL: postgresql://preview:preview@localhost:5432/preview?schema=public
+        run: |
+          npx prisma migrate diff \
+            --from-empty \
+            --to-schema-datamodel .ci/schema.postgres.prisma \
+            --script > artifacts/postgres-initial-migration.sql
+
+      - name: Upload reviewed migration candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-initial-migration-candidate
+          path: artifacts/postgres-initial-migration.sql
+          if-no-files-found: error
+          retention-days: 14
