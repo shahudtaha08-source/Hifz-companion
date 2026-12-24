@@ -50,7 +50,14 @@ jobs:
           if (occurrences !== 1) {
             throw new Error(`Expected exactly one SQLite datasource provider; found ${occurrences}`);
           }
-          const preview = source.replace(marker, 'provider = "postgresql"');
+          let preview = source.replace(marker, 'provider = "postgresql"');
+          const generatorMarker = 'generator client {\\n  provider = "prisma-client-js"\\n}';
+          const generatorOccurrences = preview.split(generatorMarker).length - 1;
+          if (generatorOccurrences !== 1) {
+            throw new Error(`Expected exactly one Prisma client generator block; found ${generatorOccurrences}`);
+          }
+          const postgresGenerator = 'generator client {\\n  provider = "prisma-client-js"\\n  // Keep the PostgreSQL client separate from the default SQLite client.\\n  output   = "../../src/generated/postgresql"\\n}';
+          preview = preview.replace(generatorMarker, postgresGenerator);
           fs.writeFileSync('.ci/schema.postgres.prisma', preview);
           NODE
 
