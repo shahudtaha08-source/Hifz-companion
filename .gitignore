@@ -5,3 +5,4 @@ node_modules/
 !.env.example
 prisma/dev.db
 prisma/*.db-journal
+src/generated/postgresql/
