@@ -21,6 +21,8 @@
 
 generator client {
   provider = "prisma-client-js"
+  // Keep the PostgreSQL client separate from the default SQLite client.
+  output   = "../../src/generated/postgresql"
 }
 
 datasource db {
