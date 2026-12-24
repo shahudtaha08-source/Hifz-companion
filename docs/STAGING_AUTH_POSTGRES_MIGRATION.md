@@ -24,14 +24,14 @@ Official reference: https://neon.com/docs/auth/quick-start/nextjs-api-only
 2. Add server auth initialization, the `/api/auth/[...path]` handler, and Next.js 14 `middleware.ts` route protection.
 3. Add sign-up, sign-in, sign-out and session-aware UI. Do not expose auth secrets to client bundles.
 4. Replace the fixed demo resolver with a verified server-side session lookup.
-5. Map the verified Neon Auth user ID to an internal application `User` row. Make the mapping unique and deterministic; never accept a client-supplied user ID.
+5. Map the verified Neon Auth user ID to an internal application `User` row. Make the mapping unique and deterministic; never accept a client-supplied user ID. The branch now adds nullable unique `User.authUserId`; existing demo rows remain unlinked.
 6. Ensure every user-data query and mutation scopes ownership by the resolved internal user ID. Add two-account isolation tests.
 7. Keep public Quran reference reads available without login where intended; require a valid session for personal progress writes and reads.
 
 ## PostgreSQL staging migration
 
 1. Change the Prisma datasource to PostgreSQL on this isolated branch only.
-2. Generate and review the initial PostgreSQL migration from the complete schema.
+2. Switch the datasource provider and Prisma migration lock to `postgresql`, then generate and review the initial PostgreSQL migration from the complete schema. The currently committed `20261224160000_add_user_auth_subject` migration is an additive SQL migration authored while the schema provider is still SQLite; do not run `prisma migrate deploy` against Neon until the provider switch and full PostgreSQL migration review are complete. The SQL uses `TEXT` and a nullable unique index, but that alone is not a substitute for a PostgreSQL-generated baseline.
 3. Apply it only to the empty Neon staging application schema; do not modify `neon_auth`.
 4. Import Quran reference data and verify expected Surah/Ayah counts, global ayah ordering, dataset checksum and Mutashabihat relationships.
 5. Validate CRUD and ownership constraints with two distinct test accounts.
