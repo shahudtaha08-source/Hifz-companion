@@ -26,8 +26,8 @@ generator client {
 }
 
 datasource db {
-  // PostgreSQL deployment schema. The default app client remains SQLite until runtime integration is separately implemented.
   // This schema is paired with an isolated generated client; provider-specific files remain separate.
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
