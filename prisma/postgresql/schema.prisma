@@ -26,7 +26,7 @@ generator client {
 }
 
 datasource db {
-  // SQLite for local development; point DATABASE_URL at Postgres in production.
+  // PostgreSQL deployment schema. The default app client remains SQLite until runtime integration is separately implemented.
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
