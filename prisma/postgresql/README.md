@@ -4,19 +4,39 @@ This directory is the PostgreSQL deployment schema. The root
 `prisma/schema.prisma` and `prisma/migrations` remain SQLite for
 local development and are intentionally not mixed with this history.
 
-Validate and generate the PostgreSQL client with:
+## Separate Prisma clients
+
+The SQLite client remains generated at the default `@prisma/client` path.
+The PostgreSQL schema generates a separate client under
+`src/generated/postgresql`; that generated directory is ignored by Git.
+
+Use the explicit scripts from the repository root:
 
 ```sh
-DATABASE_URL="$DATABASE_URL" npx prisma validate --schema prisma/postgresql/schema.prisma
-DATABASE_URL="$DATABASE_URL" npx prisma generate --schema prisma/postgresql/schema.prisma
+npm run db:validate:sqlite
+npm run db:validate:postgresql
+npm run db:generate:sqlite
+npm run db:generate:postgresql
+npm run db:generate:all
 ```
 
-Apply this migration history only to a newly provisioned staging
-PostgreSQL database after explicit environment review:
+Generating the PostgreSQL client does **not** switch the running app to
+PostgreSQL. The application runtime still uses the SQLite/default client
+until a separately reviewed runtime adapter and deployment build path are
+implemented and tested.
+
+## Migration history
+
+Check the staging migration state with:
 
 ```sh
-DATABASE_URL="$DATABASE_URL" npx prisma migrate deploy --schema prisma/postgresql/schema.prisma
+npx prisma migrate status --schema prisma/postgresql/schema.prisma
 ```
+
+The staging baseline was applied through the Neon branch migration workflow
+and then reconciled with Prisma using `migrate resolve --applied`.
+Do not run `migrate deploy` against the already-baselined staging database
+unless a new, reviewed migration is pending.
 
 Do not point these commands at production or an existing database
 without a separately reviewed data migration plan. The initial
